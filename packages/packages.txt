@@ -1,0 +1,35 @@
+# ==========================================
+# APT / dpkg packages
+# ==========================================
+
+git                 2.43.0
+stow                2.3.1
+wezterm-nightly     20261112-061903-ce8e6b14
+fd-find             9.0.0
+ripgrep             15.2.0
+zoxide              0.9.3
+btop                1.3.0
+yazi                26.9.1
+fastfetch           2.71.0
+
+# ==========================================
+# Non-dpkg installations
+# ==========================================
+
+# Git clone
+fzf                 0.74.5
+Repository: https://github.com/junegunn/fzf.git
+Location: ~/.fzf
+
+# Standalone installations
+neovim              0.12.6
+Location: ~/Applications/Neovim
+Source: unknown
+
+eza                 0.23.5
+Location: /usr/local/bin/eza
+Source: unknown
+
+dprint              0.64.3
+Location: ~/.dprint/bin/dprint
+Source: unknown
