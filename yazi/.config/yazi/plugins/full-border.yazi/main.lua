@@ -8,12 +8,12 @@ local function set(border, opts)
 		type = opts.set == "rounded" and ui.Border.ROUNDED or ui.Border.PLAIN
 		set = opts.set
 	elseif opts.type then
-		ya.notify {
+		ya.notify({
 			title = "full-border.yazi",
 			content = "The `type` option in `setup()` is deprecated, use the new `set` option instead.\n\nCheck the README.md of `full-border.yazi` for more details: https://github.com/yazi-rs/plugins/tree/main/full-border.yazi",
 			timeout = 10,
 			level = "warn",
-		}
+		})
 		type = opts.type == 1 and ui.Border.ROUNDED or ui.Border.PLAIN
 		set = opts.type == 1 and "rounded" or "plain"
 	else

@@ -20,7 +20,7 @@ return {
 		},
 
 		sources = {
-            default = { "lsp", "path", "snippets", "buffer", "godot_path" },
+			default = { "lsp", "path", "snippets", "buffer", "godot_path" },
 			min_keyword_length = 2,
 
 			providers = {

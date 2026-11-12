@@ -211,15 +211,17 @@ local function setup(st, opts)
 		local repo = st.dirs[tostring(url.base or url.parent)]
 		local code = CODES.unknown
 		if repo then
-			code = repo == CODES.excluded and CODES.ignored or st.repos[repo][tostring(url):sub(#repo + 2)] or CODES.clean
+			code = repo == CODES.excluded and CODES.ignored
+				or st.repos[repo][tostring(url):sub(#repo + 2)]
+				or CODES.clean
 		end
 
 		if signs[code] == "" then
 			return ""
 		elseif self._file.is_hovered then
-			return ui.Line { " ", signs[code] }
+			return ui.Line({ " ", signs[code] })
 		else
-			return ui.Line { " ", ui.Span(signs[code]):style(styles[code]) }
+			return ui.Line({ " ", ui.Span(signs[code]):style(styles[code]) })
 		end
 	end, opts.order)
 end

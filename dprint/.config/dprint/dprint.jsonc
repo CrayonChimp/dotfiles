@@ -1,13 +1,8 @@
 {
-  "json": {
-  },
-  "markdown": {
-  },
-  "markup": {
-  },
-  "excludes": [
-    "**/*-lock.json"
-  ],
+  "json": {},
+  "markdown": {},
+  "markup": {},
+  "excludes": ["**/*-lock.json"],
   "plugins": [
     "npm:@dprint/prettier@0.70.0/plugin.json@97c0dccf54ed5b7343e7a3f6418e77bd80afcd2b74beed3a632689d47e392ddc",
     "npm:@dprint/json@0.26.0",
@@ -15,6 +10,6 @@
     "npm:dprint-plugin-markup@0.27.6",
     "npm:@dprint/stylua@0.2.0",
     "npm:@dprint/shfmt@0.2.0",
-    "npm:@dprint/ruff@0.12.1"
-  ]
+    "npm:@dprint/ruff@0.12.1",
+  ],
 }

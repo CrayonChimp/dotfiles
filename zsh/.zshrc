@@ -88,8 +88,8 @@ PROMPT='%F{#168B83}%f %F{#8C8175}:%f '
 # ==========================================
 
 __wezterm_report_pwd() {
-    printf '\033]1337;SetUserVar=WEZTERM_CWD=%s\007' \
-        "$(printf '%s' "$PWD" | base64 -w 0)"
+	printf '\033]1337;SetUserVar=WEZTERM_CWD=%s\007' \
+		"$(printf '%s' "$PWD" | base64 -w 0)"
 }
 
 autoload -Uz add-zsh-hook
@@ -99,18 +99,18 @@ add-zsh-hook precmd __wezterm_report_pwd
 # Aliases
 # ==========================================
 function y() {
-    local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
 
-    yazi "$@" --cwd-file="$tmp"
+	yazi "$@" --cwd-file="$tmp"
 
-    if [[ -f "$tmp" ]]; then
-        local cwd="$(cat -- "$tmp")"
-        if [[ -n "$cwd" && -d "$cwd" ]]; then
-            cd -- "$cwd"
-        fi
-    fi
+	if [[ -f "$tmp" ]]; then
+		local cwd="$(cat -- "$tmp")"
+		if [[ -n "$cwd" && -d "$cwd" ]]; then
+			cd -- "$cwd"
+		fi
+	fi
 
-    rm -f -- "$tmp"
+	rm -f -- "$tmp"
 }
 
 alias ls='eza --icons --group-directories-first'

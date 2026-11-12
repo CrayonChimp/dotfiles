@@ -1,5 +1,5 @@
 require("git"):setup()
 require("full-border"):setup()
-require("zoxide"):setup {
-    update_db = true,
-}
+require("zoxide"):setup({
+	update_db = true,
+})
