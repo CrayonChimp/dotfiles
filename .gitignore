@@ -1,0 +1,9 @@
+*.log
+*.swp
+*.swo
+*.tmp
+.DS_Store
+.cache/
+cache/
+caches/
+node_modules/

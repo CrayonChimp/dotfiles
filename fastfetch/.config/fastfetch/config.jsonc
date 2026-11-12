@@ -1,0 +1,145 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file-raw",
+    "source": "~/.config/fastfetch/logos/*.ans",
+    "padding": {
+      "top": 0,
+      "left": 10,
+      "right": 10,
+    },
+  },
+  "display": {
+    "separator": " ",
+  },
+  "modules": [
+    {
+      "type": "custom",
+      "format": "\u001b[90m┌───────────────────────── Hardware ─────────────────────────┐",
+    },
+    {
+      "type": "host",
+      "key": "│  PC     ",
+      "keyColor": "green",
+      "keyWidth": 15,
+    },
+    {
+      "type": "cpu",
+      "key": "│ ├ CPU   ",
+      "keyColor": "green",
+      "keyWidth": 15,
+    },
+    {
+      "type": "gpu",
+      "key": "│ ├ GPU   ",
+      "keyColor": "green",
+      "keyWidth": 15,
+    },
+    {
+      "type": "disk",
+      "key": "│ └ Disk  ",
+      "keyColor": "green",
+      "keyWidth": 15,
+      "folders": ["/"],
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m└────────────────────────────────────────────────────────────┘",
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m┌───────────────────────── Software ─────────────────────────┐",
+    },
+    {
+      "type": "os",
+      "key": "│  OS     ",
+      "keyColor": "yellow",
+      "keyWidth": 15,
+    },
+    {
+      "type": "kernel",
+      "key": "│ ├ Kernel ",
+      "keyColor": "yellow",
+      "keyWidth": 15,
+    },
+    {
+      "type": "bios",
+      "key": "│ ├ BIOS   ",
+      "keyColor": "yellow",
+      "keyWidth": 15,
+    },
+    {
+      "type": "packages",
+      "key": "│ ├󰏖 Pkgs   ",
+      "keyColor": "yellow",
+      "keyWidth": 15,
+    },
+    {
+      "type": "shell",
+      "key": "│ └ Shell  ",
+      "keyColor": "yellow",
+      "keyWidth": 15,
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m└────────────────────────────────────────────────────────────┘",
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m┌───────────────────────── Desktop ──────────────────────────┐",
+    },
+    {
+      "type": "de",
+      "key": "│  DE     ",
+      "keyColor": "blue",
+      "keyWidth": 15,
+    },
+    {
+      "type": "wm",
+      "key": "│ ├ WM     ",
+      "keyColor": "blue",
+      "keyWidth": 15,
+    },
+    {
+      "type": "wmtheme",
+      "key": "│ ├󰉼 Theme  ",
+      "keyColor": "blue",
+      "keyWidth": 15,
+    },
+    {
+      "type": "terminal",
+      "key": "│ └ Term   ",
+      "keyColor": "blue",
+      "keyWidth": 15,
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m└────────────────────────────────────────────────────────────┘",
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m┌────────────────────────── Time ────────────────────────────┐",
+    },
+    {
+      "type": "uptime",
+      "key": "│  Uptime   ",
+      "keyColor": "magenta",
+      "keyWidth": 15,
+    },
+    {
+      "type": "datetime",
+      "key": "│  DateTime ",
+      "keyColor": "magenta",
+      "keyWidth": 15,
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m└────────────────────────────────────────────────────────────┘",
+    },
+    {
+      "type": "colors",
+      "paddingLeft": 1,
+      "symbol": "circle",
+    },
+  ],
+}

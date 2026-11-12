@@ -1,0 +1,5 @@
+extensions:
+  bak:
+    filename:
+      foreground: "#806B58"
+      is_bold: false

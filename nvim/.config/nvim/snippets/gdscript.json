@@ -1,0 +1,26 @@
+{
+  "Ready function": {
+    "prefix": "ready",
+    "body": [
+      "func _ready() -> void:",
+      "\t$0"
+    ],
+    "description": "Ready function"
+  },
+  "Process function": {
+    "prefix": "process",
+    "body": [
+      "func _process(delta: float) -> void:",
+      "\t$0"
+    ],
+    "description": "Process function"
+  },
+  "Physics process function": {
+    "prefix": "physics",
+    "body": [
+      "func _physics_process(delta: float) -> void:",
+      "\t$0"
+    ],
+    "description": "Physics process function"
+  }
+}

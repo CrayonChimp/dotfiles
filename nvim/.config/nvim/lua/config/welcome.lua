@@ -1,0 +1,433 @@
+local M = {}
+
+local namespace = vim.api.nvim_create_namespace("Dashboard")
+
+local function parse_line(line)
+	local chars = {}
+	local runs = {}
+	local fg = nil
+	local byte_col = 0
+	local i = 1
+
+	while i <= #line do
+		if line:byte(i) == 27 and line:sub(i + 1, i + 1) == "[" then
+			local finish = line:find("m", i + 2, true)
+
+			if finish then
+				local sequence = line:sub(i + 2, finish - 1)
+				local params = {}
+
+				for value in (sequence .. ";"):gmatch("(.-);") do
+					table.insert(params, tonumber(value) or 0)
+				end
+
+				local j = 1
+
+				while j <= #params do
+					if params[j] == 0 or params[j] == 39 then
+						fg = nil
+					elseif params[j] == 38 and params[j + 1] == 2 and params[j + 4] ~= nil then
+						fg = string.format("#%02X%02X%02X", params[j + 2], params[j + 3], params[j + 4])
+
+						j = j + 4
+					end
+
+					j = j + 1
+				end
+
+				i = finish + 1
+			else
+				i = i + 1
+			end
+		else
+			local ch = line:sub(i, i)
+			local start_col = byte_col
+
+			table.insert(chars, ch)
+			byte_col = byte_col + #ch
+
+			if fg then
+				local last = runs[#runs]
+
+				if last and last.color == fg and last.finish == start_col then
+					last.finish = byte_col
+				else
+					table.insert(runs, {
+						start = start_col,
+						finish = byte_col,
+						color = fg,
+					})
+				end
+			end
+
+			i = i + 1
+		end
+	end
+
+	return table.concat(chars), runs
+end
+
+local function build_content()
+	local parsed = {}
+	local max_width = 0
+
+	local path = vim.fn.stdpath("config") .. "/logo.ans"
+	local raw_lines = {}
+
+	if vim.fn.filereadable(path) == 1 then
+		raw_lines = vim.fn.readfile(path)
+	end
+
+	for _, line in ipairs(raw_lines) do
+		local plain, runs = parse_line(line)
+
+		table.insert(parsed, {
+			text = plain,
+			runs = runs,
+		})
+
+		max_width = math.max(max_width, vim.fn.strdisplaywidth(plain))
+	end
+
+	local version = vim.version()
+	local version_text = string.format("Neovim v%d.%d.%d", version.major, version.minor, version.patch)
+
+	local menu_items = {
+		{ key = "[<Space>e]", description = "File explorer" },
+		{ key = "[F1]", description = "Show all keymaps" },
+		{ key = "[F2]", description = "Neovim cheat sheet" },
+	}
+
+	local key_width = 14
+	local column_gap = 5
+	local description_width = 0
+
+	for _, item in ipairs(menu_items) do
+		description_width = math.max(description_width, vim.fn.strdisplaywidth(item.description))
+	end
+
+	local menu_width = key_width + column_gap + description_width
+
+	local header = {
+		"",
+		version_text,
+		"Leader: [Space]",
+		"",
+		"QUICK START",
+	}
+
+	for _, line in ipairs(header) do
+		max_width = math.max(max_width, vim.fn.strdisplaywidth(line))
+	end
+
+	local menu_offset = 2
+	max_width = math.max(max_width, menu_width + menu_offset * 2)
+
+	local header_rows = {}
+
+	for _, line in ipairs(header) do
+		local width = vim.fn.strdisplaywidth(line)
+		local padding = math.max(0, math.floor((max_width - width) / 2))
+		local row = #parsed
+
+		table.insert(parsed, {
+			text = string.rep(" ", padding) .. line,
+			runs = {},
+		})
+
+		table.insert(header_rows, {
+			row = row,
+			padding = padding,
+		})
+	end
+
+	local menu_padding = math.max(0, math.floor((max_width - menu_width) / 2)) + menu_offset
+
+	local menu_rows = {}
+
+	for _, item in ipairs(menu_items) do
+		local key_padding = math.max(0, key_width - vim.fn.strdisplaywidth(item.key))
+
+		local text = string.rep(" ", menu_padding)
+			.. item.key
+			.. string.rep(" ", key_padding + column_gap)
+			.. item.description
+
+		local row = #parsed
+
+		table.insert(parsed, {
+			text = text,
+			runs = {},
+		})
+
+		table.insert(menu_rows, {
+			row = row,
+			key = item.key,
+			description = item.description,
+			key_start = menu_padding,
+			description_start = menu_padding + key_width + column_gap,
+		})
+	end
+
+	return parsed, max_width, header_rows, menu_rows, version_text
+end
+
+local function render(buf, target_width, target_height)
+	local parsed, max_width, header_rows, menu_rows, version_text = build_content()
+
+	local content_height = #parsed
+
+	local left_padding = 0
+	local top_padding = 0
+
+	if target_width then
+		left_padding = math.max(0, math.floor((target_width - max_width) / 2))
+	end
+
+	if target_height then
+		top_padding = math.max(0, math.floor((target_height - content_height) / 2))
+	end
+
+	-- 水平偏移，同时移动 RGB 高亮位置
+	if left_padding > 0 then
+		for _, item in ipairs(parsed) do
+			item.text = string.rep(" ", left_padding) .. item.text
+
+			for _, run in ipairs(item.runs) do
+				run.start = run.start + left_padding
+				run.finish = run.finish + left_padding
+			end
+		end
+
+		for _, item in ipairs(header_rows) do
+			item.padding = item.padding + left_padding
+		end
+
+		for _, item in ipairs(menu_rows) do
+			item.key_start = item.key_start + left_padding
+			item.description_start = item.description_start + left_padding
+		end
+	end
+
+	-- 垂直偏移
+	if top_padding > 0 then
+		for _ = 1, top_padding do
+			table.insert(parsed, 1, {
+				text = "",
+				runs = {},
+			})
+		end
+
+		for _, item in ipairs(header_rows) do
+			item.row = item.row + top_padding
+		end
+
+		for _, item in ipairs(menu_rows) do
+			item.row = item.row + top_padding
+		end
+	end
+
+	local lines = vim.tbl_map(function(item)
+		return item.text
+	end, parsed)
+
+	vim.bo[buf].modifiable = true
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+	vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
+
+	local highlights = {}
+
+	for row, item in ipairs(parsed) do
+		for _, run in ipairs(item.runs) do
+			local color = run.color
+
+			if not highlights[color] then
+				local name = "DashboardRGB_" .. color:sub(2)
+
+				vim.api.nvim_set_hl(0, name, {
+					fg = color,
+				})
+
+				highlights[color] = name
+			end
+
+			vim.api.nvim_buf_set_extmark(buf, namespace, row - 1, run.start, {
+				end_row = row - 1,
+				end_col = run.finish,
+				hl_group = highlights[color],
+				priority = 100,
+			})
+		end
+	end
+
+	local function add_highlight(row, start_col, end_col, group_name)
+		if end_col <= start_col then
+			return
+		end
+
+		vim.api.nvim_buf_set_extmark(buf, namespace, row, start_col, {
+			end_row = row,
+			end_col = end_col,
+			hl_group = group_name,
+			priority = 200,
+		})
+	end
+
+	local version_hl = vim.api.nvim_get_hl(0, {
+		name = "DiagnosticInfo",
+		link = false,
+	})
+
+	version_hl.bold = true
+	vim.api.nvim_set_hl(0, "DashboardVersion", version_hl)
+
+	local version_row = header_rows[2]
+
+	add_highlight(version_row.row, version_row.padding, version_row.padding + #version_text, "DashboardVersion")
+
+	local leader_row = header_rows[3]
+	local leader_text = "Leader: [Space]"
+	local space_start = leader_text:find("[Space]", 1, true)
+
+	add_highlight(leader_row.row, leader_row.padding, leader_row.padding + #leader_text, "Comment")
+
+	add_highlight(leader_row.row, leader_row.padding + space_start - 1, leader_row.padding + #leader_text, "Special")
+
+	local heading_row = header_rows[5]
+
+	add_highlight(heading_row.row, heading_row.padding, heading_row.padding + #"QUICK START", "MoreMsg")
+
+	for _, item in ipairs(menu_rows) do
+		add_highlight(item.row, item.key_start, item.key_start + #item.key, "Special")
+
+		add_highlight(item.row, item.description_start, item.description_start + #item.description, "Comment")
+	end
+
+	vim.bo[buf].modifiable = false
+
+	return max_width, content_height
+end
+
+function M.create_buffer()
+	local buf = vim.api.nvim_create_buf(false, true)
+
+	vim.bo[buf].buftype = "nofile"
+	vim.bo[buf].bufhidden = "wipe"
+	vim.bo[buf].swapfile = false
+	vim.bo[buf].modifiable = false
+
+	vim.b[buf].welcome_page = true
+
+	local max_width, content_height = render(buf)
+
+	return buf, max_width, content_height
+end
+
+-- 在指定窗口显示 Dashboard，并自动响应窗口尺寸变化
+function M.show_in_window(win)
+	if not vim.api.nvim_win_is_valid(win) then
+		return
+	end
+
+	local buf = M.create_buffer()
+
+	vim.api.nvim_win_set_buf(win, buf)
+
+	local function relayout()
+		if not vim.api.nvim_win_is_valid(win) then
+			return
+		end
+
+		if not vim.api.nvim_buf_is_valid(buf) then
+			return
+		end
+
+		if vim.api.nvim_win_get_buf(win) ~= buf then
+			return
+		end
+
+		render(buf, vim.api.nvim_win_get_width(win), vim.api.nvim_win_get_height(win))
+	end
+
+	relayout()
+
+	local group = vim.api.nvim_create_augroup("DashboardWindow" .. buf, { clear = true })
+
+	vim.api.nvim_create_autocmd({
+		"WinResized",
+		"VimResized",
+	}, {
+		group = group,
+		callback = function()
+			vim.schedule(relayout)
+		end,
+	})
+
+	vim.api.nvim_create_autocmd("BufWipeout", {
+		group = group,
+		buffer = buf,
+		once = true,
+		callback = function()
+			pcall(vim.api.nvim_del_augroup_by_id, group)
+		end,
+	})
+
+	vim.api.nvim_create_autocmd("WinClosed", {
+		group = group,
+		callback = function(ev)
+			if tonumber(ev.match) == win then
+				pcall(vim.api.nvim_del_augroup_by_id, group)
+			end
+		end,
+	})
+
+	return buf
+end
+
+function M.quit()
+	local current_win = vim.api.nvim_get_current_win()
+	local current_buf = vim.api.nvim_win_get_buf(current_win)
+
+	if vim.b[current_buf].welcome_page then
+		return
+	end
+
+	local tree_exists = false
+	local edit_windows = {}
+
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		local config = vim.api.nvim_win_get_config(win)
+
+		if config.relative == "" then
+			local buf = vim.api.nvim_win_get_buf(win)
+			local filetype = vim.bo[buf].filetype
+			local buftype = vim.bo[buf].buftype
+
+			if filetype == "neo-tree" then
+				tree_exists = true
+			elseif buftype == "" then
+				table.insert(edit_windows, win)
+			end
+		end
+	end
+
+	if not tree_exists or #edit_windows > 1 then
+		vim.cmd("quit")
+		return
+	end
+
+	if #edit_windows ~= 1 or edit_windows[1] ~= current_win then
+		vim.cmd("quit")
+		return
+	end
+
+	if vim.bo[current_buf].modified then
+		vim.cmd("quit")
+		return
+	end
+
+	M.show_in_window(current_win)
+	pcall(vim.api.nvim_buf_delete, current_buf, {})
+end
+
+return M

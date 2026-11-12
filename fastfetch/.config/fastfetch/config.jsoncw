@@ -1,0 +1,77 @@
+{
+    "$schema": "https://github.com",
+    "logo": {
+        "padding": {
+            "top": 2,
+            "left": 2
+        }
+    },
+    "display": {
+        "separator": " ──> ",
+        "color": {
+            "keys": "cyan",      // 左侧标签的颜色
+            "title": "magenta"   // 顶部用户名的颜色
+        }
+    },
+    "modules": [
+        "title",
+        "separator",
+        {
+            "type": "os",
+            "key": "   OS",     // 如果不用 Arch，可以换成    (COSMIC) 或 
+            "keyColor": "blue"
+        },
+        {
+            "type": "host",
+            "key": "   Host",
+            "keyColor": "green"
+        },
+        {
+            "type": "kernel",
+            "key": "⚙️ Kernel",
+            "keyColor": "yellow"
+        },
+        {
+            "type": "uptime",
+            "key": "   Uptime",
+            "keyColor": "magenta"
+        },
+        {
+            "type": "display",
+            "key": "   Resolution",
+            "keyColor": "cyan"
+        },
+        {
+            "type": "de",
+            "key": "   Desktop", // 会识别并显示 COSMIC 
+            "keyColor": "blue"
+        },
+        {
+            "type": "wm",
+            "key": " WindowMgr", // 会显示 cosmic-comp
+            "keyColor": "green"
+        },
+        {
+            "type": "terminal",
+            "key": " Terminal",  // 会完美识别并显示 Ghostty
+            "keyColor": "yellow"
+        },
+        {
+            "type": "cpu",
+            "key": " CPU",
+            "keyColor": "magenta"
+        },
+        {
+            "type": "gpu",
+            "key": "   GPU",
+            "keyColor": "cyan"
+        },
+        {
+            "type": "memory",
+            "key": " Memory",
+            "keyColor": "blue"
+        },
+        "break",
+        "colors" // 在最下方输出炫酷的调色板方块
+    ]
+}
