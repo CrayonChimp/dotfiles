@@ -1,110 +1,3 @@
--- Document Symbols Outline
-local outline_enabled = true
-local outline_closing = false
-
-local function has_document_symbols(buf)
-	if vim.b[buf].welcome_page or vim.bo[buf].buftype ~= "" then
-		return false
-	end
-
-	if vim.bo[buf].filetype == "neo-tree" then
-		return false
-	end
-
-	for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-		if client:supports_method("textDocument/documentSymbol") then
-			return true
-		end
-	end
-
-	return false
-end
-
-local function set_outline_visible(visible)
-	local ok, command = pcall(require, "neo-tree.command")
-
-	if not ok then
-		return
-	end
-
-	outline_closing = not visible
-
-	command.execute({
-		action = visible and "show" or "close",
-		source = "document_symbols",
-		position = "right",
-	})
-
-	outline_closing = false
-end
-
-local function update_outline()
-	local buf = vim.api.nvim_get_current_buf()
-
-	-- 进入 Neo-tree 窗口时，不改变 Outline 的显示状态
-	if vim.bo[buf].filetype == "neo-tree" then
-		return
-	end
-
-	set_outline_visible(outline_enabled and has_document_symbols(buf))
-end
-
-local outline_group = vim.api.nvim_create_augroup("DocumentSymbolsOutline", {
-	clear = true,
-})
-
-vim.api.nvim_create_autocmd("BufEnter", {
-	group = outline_group,
-	callback = function()
-		vim.schedule(update_outline)
-	end,
-})
-
-vim.api.nvim_create_autocmd("WinClosed", {
-	group = outline_group,
-	callback = function(ev)
-		local state = require("neo-tree.sources.manager").get_state("document_symbols")
-
-		if not outline_closing and state and tonumber(ev.match) == state.winid then
-			outline_enabled = false
-		end
-	end,
-})
-
-vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
-	group = outline_group,
-	callback = function()
-		vim.schedule(update_outline)
-	end,
-})
-
-vim.keymap.set("n", "<leader>o", function()
-	outline_enabled = not outline_enabled
-	update_outline()
-
-	if outline_enabled then
-		vim.defer_fn(function()
-			local edit_windows = {}
-
-			for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-				if vim.api.nvim_win_is_valid(win) then
-					local buf = vim.api.nvim_win_get_buf(win)
-
-					if vim.bo[buf].buftype == "" and vim.bo[buf].filetype ~= "neo-tree" then
-						table.insert(edit_windows, win)
-					end
-				end
-			end
-
-			if #edit_windows > 1 then
-				vim.cmd("wincmd =")
-			end
-		end, 100)
-	end
-end, {
-	desc = "Toggle document outline",
-})
-
 vim.opt.shortmess:append("I")
 
 vim.api.nvim_create_autocmd("VimEnter", {
@@ -149,6 +42,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 				end
 
 				require("config.welcome").show_in_window(edit_win)
+				require("config.file_explorer").ensure(tree_win, edit_win)
 			end)
 
 			return
@@ -220,6 +114,24 @@ vim.api.nvim_create_autocmd("VimEnter", {
 			})
 		end
 
+                local function schedule_close_dashboard()
+                        vim.schedule(function()
+                                if closed then
+                                        return
+                                end
+
+                                local current_win = vim.api.nvim_get_current_win()
+                                local current_buf = vim.api.nvim_win_get_buf(current_win)
+                                local filetype = vim.bo[current_buf].filetype
+
+                                if current_buf == main_buf or filetype == "neo-tree" or filetype == "aerial" then
+                                        return
+                                end
+
+                                close_dashboard()
+                        end)
+                end
+
 		local function reposition()
 			if closed or not vim.api.nvim_win_is_valid(logo_win) or not vim.api.nvim_win_is_valid(main_win) then
 				return
@@ -256,8 +168,10 @@ vim.api.nvim_create_autocmd("VimEnter", {
 		vim.api.nvim_create_autocmd("BufEnter", {
 			group = group,
 			callback = function(ev)
-				if ev.buf ~= main_buf then
-					vim.schedule(close_dashboard)
+				local filetype = vim.bo[ev.buf].filetype
+
+				if ev.buf ~= main_buf and filetype ~= "neo-tree" and filetype ~= "aerial" then
+					schedule_close_dashboard()
 				end
 			end,
 		})
@@ -265,8 +179,12 @@ vim.api.nvim_create_autocmd("VimEnter", {
 		vim.api.nvim_create_autocmd("WinEnter", {
 			group = group,
 			callback = function()
-				if vim.api.nvim_get_current_win() ~= main_win then
-					vim.schedule(close_dashboard)
+				local current_win = vim.api.nvim_get_current_win()
+				local current_buf = vim.api.nvim_win_get_buf(current_win)
+				local filetype = vim.bo[current_buf].filetype
+
+				if current_win ~= main_win and filetype ~= "neo-tree" and filetype ~= "aerial" then
+					schedule_close_dashboard()
 				end
 			end,
 		})

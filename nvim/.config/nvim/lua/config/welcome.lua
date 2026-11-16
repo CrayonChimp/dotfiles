@@ -329,29 +329,85 @@ function M.show_in_window(win)
 		return
 	end
 
-	local buf = M.create_buffer()
+	local source_buf = vim.api.nvim_win_get_buf(win)
+	local buf, max_width, content_height = M.create_buffer()
 
-	vim.api.nvim_win_set_buf(win, buf)
+	local function get_config()
+		local width = vim.api.nvim_win_get_width(win)
+		local height = vim.api.nvim_win_get_height(win)
 
-	local function relayout()
-		if not vim.api.nvim_win_is_valid(win) then
-			return
-		end
+		local float_width = math.max(1, math.min(max_width, width))
+		local float_height = math.max(1, math.min(content_height, height))
 
-		if not vim.api.nvim_buf_is_valid(buf) then
-			return
-		end
-
-		if vim.api.nvim_win_get_buf(win) ~= buf then
-			return
-		end
-
-		render(buf, vim.api.nvim_win_get_width(win), vim.api.nvim_win_get_height(win))
+		return {
+			relative = "win",
+			win = win,
+			width = float_width,
+			height = float_height,
+			row = math.max(0, math.floor((height - float_height) / 2)),
+			col = math.max(0, math.floor((width - float_width) / 2)),
+			style = "minimal",
+			focusable = false,
+			zindex = 50,
+			border = "none",
+		}
 	end
 
-	relayout()
+	render(
+		buf,
+		math.min(max_width, vim.api.nvim_win_get_width(win)),
+		math.min(content_height, vim.api.nvim_win_get_height(win))
+	)
 
-	local group = vim.api.nvim_create_augroup("DashboardWindow" .. buf, { clear = true })
+	local float_win = vim.api.nvim_open_win(buf, false, get_config())
+
+	vim.wo[float_win].number = false
+	vim.wo[float_win].relativenumber = false
+	vim.wo[float_win].signcolumn = "no"
+	vim.wo[float_win].cursorline = false
+	vim.wo[float_win].wrap = false
+	vim.wo[float_win].foldcolumn = "0"
+
+	local group = vim.api.nvim_create_augroup("DashboardWindow" .. buf, {
+		clear = true,
+	})
+
+	local closed = false
+
+	local function close_dashboard()
+		if closed then
+			return
+		end
+
+		closed = true
+		pcall(vim.api.nvim_del_augroup_by_id, group)
+
+		if vim.api.nvim_win_is_valid(float_win) then
+			vim.api.nvim_win_close(float_win, true)
+		end
+	end
+
+	local function relayout()
+		if
+			closed
+			or not vim.api.nvim_win_is_valid(win)
+			or not vim.api.nvim_win_is_valid(float_win)
+			or not vim.api.nvim_buf_is_valid(buf)
+		then
+			return
+		end
+
+		if vim.api.nvim_win_get_buf(win) ~= source_buf then
+			close_dashboard()
+			return
+		end
+
+		local width = vim.api.nvim_win_get_width(win)
+		local height = vim.api.nvim_win_get_height(win)
+
+		render(buf, math.min(max_width, width), math.min(content_height, height))
+		vim.api.nvim_win_set_config(float_win, get_config())
+	end
 
 	vim.api.nvim_create_autocmd({
 		"WinResized",
@@ -363,19 +419,29 @@ function M.show_in_window(win)
 		end,
 	})
 
+	vim.api.nvim_create_autocmd("BufEnter", {
+		group = group,
+		callback = function()
+			vim.schedule(relayout)
+		end,
+	})
+
 	vim.api.nvim_create_autocmd("BufWipeout", {
 		group = group,
-		buffer = buf,
+		buffer = source_buf,
 		once = true,
-		callback = function()
-			pcall(vim.api.nvim_del_augroup_by_id, group)
-		end,
+		callback = close_dashboard,
 	})
 
 	vim.api.nvim_create_autocmd("WinClosed", {
 		group = group,
 		callback = function(ev)
-			if tonumber(ev.match) == win then
+			local closed_win = tonumber(ev.match)
+
+			if closed_win == win then
+				close_dashboard()
+			elseif closed_win == float_win then
+				closed = true
 				pcall(vim.api.nvim_del_augroup_by_id, group)
 			end
 		end,
@@ -425,6 +491,12 @@ function M.quit()
 		vim.cmd("quit")
 		return
 	end
+
+	local replacement_buf = vim.api.nvim_create_buf(false, false)
+	vim.bo[replacement_buf].bufhidden = "wipe"
+	vim.bo[replacement_buf].swapfile = false
+
+	vim.api.nvim_win_set_buf(current_win, replacement_buf)
 
 	M.show_in_window(current_win)
 	pcall(vim.api.nvim_buf_delete, current_buf, {})

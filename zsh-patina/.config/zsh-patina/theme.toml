@@ -1,0 +1,10 @@
+# Commands, aliases, builtins and functions
+"variable.function" = "#4F963F"
+"dynamic.callable" = "#4F963F"
+
+# Unknown commands
+"dynamic.callable.missing" = "#D65A50"
+
+# Existing paths
+"dynamic.path" = "#92734E"
+"variable.language.tilde" = "#92734E"

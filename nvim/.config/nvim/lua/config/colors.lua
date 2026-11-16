@@ -14,6 +14,8 @@ local palette = {
 	brown = "#A45B24",
 	green = "#3F783D",
 	red = "#B83D32",
+
+	bg_cursorline = "#D8CFBA",
 }
 
 vim.opt.background = "light"
@@ -25,10 +27,10 @@ local highlights = {
 	NormalFloat = { fg = palette.fg, bg = palette.bg },
 	SignColumn = { fg = "#8C8175", bg = palette.bg },
 	LineNr = { fg = palette.fg_line, bg = palette.bg },
-	CursorLine = { bg = palette.bg_float },
+	CursorLine = { bg = palette.bg_cursorline },
 	CursorLineNr = {
 		fg = palette.accent,
-		bg = palette.bg_float,
+		bg = palette.bg_cursorline,
 		bold = true,
 	},
 	Visual = { bg = palette.bg_visual },
@@ -237,3 +239,80 @@ vim.api.nvim_set_hl(0, "FloatBorder", {
 	fg = "#8C8175",
 	bg = "#EBE5D2",
 })
+
+-- Noice
+vim.api.nvim_set_hl(0, "NoiceCmdlinePopup", {
+	fg = palette.fg,
+	bg = palette.bg,
+})
+
+vim.api.nvim_set_hl(0, "NoiceCmdlinePopupBorder", {
+	fg = palette.bg_visual,
+	bg = palette.bg,
+})
+
+vim.api.nvim_set_hl(0, "NoiceCmdlinePopupTitle", {
+	fg = palette.fg_muted,
+	bg = palette.bg,
+	bold = true,
+})
+
+vim.api.nvim_set_hl(0, "NoicePopup", {
+	fg = palette.fg,
+	bg = palette.bg_float,
+})
+
+vim.api.nvim_set_hl(0, "NoicePopupBorder", {
+	fg = palette.fg_line,
+	bg = palette.bg_float,
+})
+
+vim.api.nvim_set_hl(0, "NoiceMini", {
+	fg = palette.fg,
+	bg = palette.bg_float,
+})
+
+vim.api.nvim_set_hl(0, "NoiceFormatTitle", {
+	fg = palette.accent,
+	bold = true,
+})
+
+vim.api.nvim_set_hl(0, "NoiceVirtualText", {
+	fg = palette.fg_muted,
+})
+
+-- nvim-notify
+vim.api.nvim_set_hl(0, "NotifyBackground", {
+	bg = palette.bg,
+})
+
+local notify_levels = {
+	ERROR = palette.red,
+	WARN = palette.brown,
+	INFO = "#52758A",
+	DEBUG = palette.fg_muted,
+	TRACE = palette.fg_muted,
+}
+
+for level, color in pairs(notify_levels) do
+	vim.api.nvim_set_hl(0, "Notify" .. level .. "Border", {
+		fg = palette.fg_line,
+		bg = palette.bg,
+	})
+
+	vim.api.nvim_set_hl(0, "Notify" .. level .. "Icon", {
+		fg = color,
+		bg = palette.bg,
+	})
+
+	vim.api.nvim_set_hl(0, "Notify" .. level .. "Title", {
+		fg = color,
+		bg = palette.bg,
+		bold = true,
+	})
+
+	vim.api.nvim_set_hl(0, "Notify" .. level .. "Body", {
+		fg = palette.fg,
+		bg = palette.bg,
+	})
+end

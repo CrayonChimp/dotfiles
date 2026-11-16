@@ -23,15 +23,38 @@ return {
 		},
 
 		formatters_by_ft = {
-			gdscript = { "gdformat" },
+			-- Lua / Python
 			lua = { "dprint" },
+			python = { "dprint" },
+
+			-- JavaScript / TypeScript
+			javascript = { "dprint" },
+			javascriptreact = { "dprint" },
+			typescript = { "dprint" },
+			typescriptreact = { "dprint" },
+
+			-- Web
+			html = { "dprint" },
+			css = { "dprint" },
+			scss = { "dprint" },
+			less = { "dprint" },
+			vue = { "dprint" },
+			svelte = { "dprint" },
+			graphql = { "dprint" },
+
+			-- Data / Documents
 			json = { "dprint" },
 			jsonc = { "dprint" },
-			sh = { "dprint" },
-
-			python = { "dprint" },
 			markdown = { "dprint" },
 			yaml = { "dprint" },
+
+			-- Shell
+			sh = { "dprint" },
+			bash = { "dprint" },
+			zsh = { "dprint" },
+
+			-- Game development
+			gdscript = { "gdformat" },
 		},
 
 		formatters = {

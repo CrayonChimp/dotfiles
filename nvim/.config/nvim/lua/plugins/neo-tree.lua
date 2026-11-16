@@ -71,6 +71,14 @@ return {
 
 		close_if_last_window = false,
 
+		open_files_do_not_replace_types = {
+			"terminal",
+			"Trouble",
+			"qf",
+			"edgy",
+			"aerial",
+		},
+
 		enable_git_status = true,
 		enable_diagnostics = true,
 
@@ -79,7 +87,7 @@ return {
 
 		window = {
 			position = "left",
-			width = 30,
+			width = 25,
 
 			mappings = {
 				["P"] = {
@@ -90,6 +98,10 @@ return {
 						use_snacks_image = false,
 					},
 				},
+
+				["h"] = function() end,
+				["l"] = function() end,
+				["Z"] = "expand_all_nodes",
 			},
 		},
 
@@ -116,20 +128,6 @@ return {
 			"filesystem",
 			"buffers",
 			"git_status",
-			"document_symbols",
-		},
-
-		document_symbols = {
-			window = {
-				position = "right",
-				width = 34,
-				mappings = {
-					["<space>"] = {
-						"toggle_node",
-						nowait = true,
-					},
-				},
-			},
 		},
 
 		default_component_configs = {
@@ -193,41 +191,5 @@ return {
 
 	config = function(_, opts)
 		require("neo-tree").setup(opts)
-
-		local manager = require("neo-tree.sources.manager")
-		local events = require("neo-tree.events")
-		local renderer = require("neo-tree.ui.renderer")
-
-		manager.subscribe("document_symbols", {
-			event = events.AFTER_RENDER,
-			handler = function(state)
-				if not state or not state.tree then
-					return
-				end
-
-				local function expand_all(node)
-					if not node or not node:has_children() then
-						return
-					end
-
-					node:expand()
-
-					for _, id in ipairs(node:get_child_ids()) do
-						local ok, child = pcall(state.tree.get_node, state.tree, id)
-
-						if ok then
-							expand_all(child)
-						end
-					end
-				end
-
-				local ok, root = pcall(state.tree.get_node, state.tree, "0")
-
-				if ok and root then
-					expand_all(root)
-					renderer.redraw(state)
-				end
-			end,
-		})
 	end,
 }

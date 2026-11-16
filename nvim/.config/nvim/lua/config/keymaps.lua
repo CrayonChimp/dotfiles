@@ -24,7 +24,9 @@ map("n", "<leader>Q", "<cmd>qa<cr>", {
 })
 
 -- File explorer
-map("n", "<leader>e", "<cmd>Neotree filesystem reveal left<cr>", {
+map("n", "<leader>e", function()
+	require("config.file_explorer").open()
+end, {
 	desc = "File explorer",
 })
 

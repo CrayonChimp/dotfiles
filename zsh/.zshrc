@@ -71,29 +71,32 @@ source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 eval "$(zoxide init zsh)"
 
-# ==========================================
-# Syntax Highlighting
-# Keep this as the last plugin
-# ==========================================
-
-source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-
-ZSH_HIGHLIGHT_STYLES[path]='fg=#92734E'
-
 # Prompt
 PROMPT='%F{#168B83}%f %F{#8C8175}:%f '
 
 # ==========================================
-# WezTerm Integration
+# Kitty Integration
 # ==========================================
 
-__wezterm_report_pwd() {
-	printf '\033]1337;SetUserVar=WEZTERM_CWD=%s\007' \
-		"$(printf '%s' "$PWD" | base64 -w 0)"
+__kitty_report_pwd() {
+	printf '\033]7;file://%s%s\007' \
+		"${HOST}" \
+		"${PWD// /%20}"
+
+	printf '\033]2;%s\007' "${PWD/#$HOME/~}"
+
+	if [[ "$PWD" != "$__kitty_last_pwd" ]]; then
+		__kitty_last_pwd="$PWD"
+
+		local pid
+		while IFS= read -r pid; do
+			kill -USR1 "$pid" 2>/dev/null
+		done < <(pgrep -f '[.]config/kitty/statusbar[.]py')
+	fi
 }
 
 autoload -Uz add-zsh-hook
-add-zsh-hook precmd __wezterm_report_pwd
+add-zsh-hook precmd __kitty_report_pwd
 
 # ==========================================
 # Aliases
@@ -143,3 +146,5 @@ export PATH="$HOME/.local/bin:$PATH"
 stty -ixon
 
 export PATH="$HOME/.dprint/bin:$PATH"
+
+eval "$(zsh-patina activate)"

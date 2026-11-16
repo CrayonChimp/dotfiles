@@ -3,7 +3,7 @@ return {
 	build = false,
 
 	opts = {
-		backend = "sixel",
+		backend = "kitty",
 		processor = "magick_cli",
 	},
 }
