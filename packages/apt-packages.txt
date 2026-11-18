@@ -1,0 +1,10 @@
+git
+fd-find
+ripgrep
+zoxide
+btop
+yazi
+fastfetch
+pipx
+curl
+unzip

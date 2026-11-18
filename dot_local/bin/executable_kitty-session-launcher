@@ -1,0 +1,51 @@
+#!/usr/bin/python3
+
+import os
+import shlex
+import subprocess
+import sys
+import tempfile
+
+KITTY = "/home/crayonchimp/.local/opt/kitty/bin/kitty"
+STATUSBAR = "/home/crayonchimp/.config/kitty/statusbar.py"
+
+args = sys.argv[1:]
+
+if "--" in args:
+    separator = args.index("--")
+    kitty_args = args[:separator]
+    program_args = args[separator + 1:]
+else:
+    kitty_args = args
+    program_args = []
+
+if program_args:
+    main_launch = "launch " + shlex.join(program_args)
+else:
+    main_launch = "launch --env KITTY_SI_RUN_COMMAND_AT_STARTUP=fastfetch"
+
+dock_launch = (
+    "launch --type=tab-dock --dock-edge=bottom --dock-size=1 "
+    "--dock-skip-focus --spacing margin=0 --spacing padding=5 "
+    + shlex.quote("/usr/bin/python3")
+    + " -u "
+    + shlex.quote(STATUSBAR)
+)
+
+session_content = main_launch + "\n" + dock_launch + "\n"
+
+fd, session_path = tempfile.mkstemp(prefix="kitty-session-", suffix=".conf")
+
+try:
+    with os.fdopen(fd, "w") as session_file:
+        session_file.write(session_content)
+
+    result = subprocess.run(
+        [KITTY, *kitty_args, "--session", session_path]
+    )
+    sys.exit(result.returncode)
+finally:
+    try:
+        os.unlink(session_path)
+    except FileNotFoundError:
+        pass

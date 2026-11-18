@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Terminal
+GenericName=Kitty terminal emulator
+Comment=Fast, feature-rich, GPU based terminal
+TryExec=/home/crayonchimp/.local/opt/kitty/bin/kitty
+StartupNotify=true
+Exec=/home/crayonchimp/.local/bin/kitty-session-launcher
+Icon=/usr/share/icons/Pop/256x256/apps/utilities-terminal.svg
+Categories=System;TerminalEmulator;
+X-TerminalArgExec=--
+X-TerminalArgTitle=--title
+X-TerminalArgAppId=--class
+X-TerminalArgDir=--working-directory
+X-TerminalArgHold=--hold

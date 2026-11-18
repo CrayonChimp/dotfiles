@@ -1,4 +1,36 @@
 # ==========================================
+# Environment & PATH
+# ==========================================
+
+#export PATH="$HOME/.local/bin:$PATH"
+
+export BAT_THEME="GitHub"
+
+# ==========================================
+# Shell Options
+# ==========================================
+
+# Completion
+setopt AUTO_MENU
+setopt COMPLETE_IN_WORD
+setopt ALWAYS_TO_END
+
+# Directory Navigation
+setopt AUTO_CD
+setopt AUTO_PUSHD
+setopt PUSHD_IGNORE_DUPS
+setopt PUSHD_SILENT
+
+# History
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_SPACE
+setopt SHARE_HISTORY
+setopt HIST_REDUCE_BLANKS
+
+# Disable terminal flow control (Ctrl+S / Ctrl+Q)
+stty -ixon
+
+# ==========================================
 # Completion
 # ==========================================
 
@@ -13,10 +45,6 @@ zstyle ':completion:*' group-name ''
 zstyle ':completion:*' format '%F{#718B62}── %d ──%f'
 zstyle ':completion:*' select-prompt '%SSelect completion: %p%s'
 
-setopt AUTO_MENU
-setopt COMPLETE_IN_WORD
-setopt ALWAYS_TO_END
-
 # ==========================================
 # History
 # ==========================================
@@ -25,11 +53,7 @@ HISTFILE="$HOME/.zsh_history"
 HISTSIZE=20000
 SAVEHIST=20000
 
-setopt HIST_IGNORE_DUPS
-setopt HIST_IGNORE_SPACE
-setopt SHARE_HISTORY
-setopt HIST_REDUCE_BLANKS
-
+# History Search
 autoload -Uz up-line-or-beginning-search
 autoload -Uz down-line-or-beginning-search
 
@@ -40,10 +64,10 @@ bindkey '^[[A' up-line-or-beginning-search
 bindkey '^[[B' down-line-or-beginning-search
 
 # ==========================================
-# fzf
+# Plugins & Integrations
 # ==========================================
 
-export PATH="$HOME/.fzf/bin:$PATH"
+# fzf
 source <(fzf --zsh)
 
 export FZF_DEFAULT_OPTS="
@@ -57,21 +81,26 @@ export FZF_DEFAULT_OPTS="
 --color=spinner:#718B62,header:#92734E
 "
 
-# ==========================================
-# Autosuggestions
-# ==========================================
-
-ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#A69A86'
-
-source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-
-# ==========================================
 # zoxide
-# ==========================================
-
 eval "$(zoxide init zsh)"
 
+# zsh-patina
+eval "$(zsh-patina activate)"
+
+# Deja
+export DEJA_HIGHLIGHT_STYLE='fg=#B8B1A3'
+export DEJA_CYCLE_KEY='^N'
+
+if [[ -r "$HOME/.local/share/deja/init.zsh" ]]; then
+	source "$HOME/.local/share/deja/init.zsh"
+else
+	eval "$(deja init zsh)"
+fi
+
+# ==========================================
 # Prompt
+# ==========================================
+
 PROMPT='%F{#168B83}%f %F{#8C8175}:%f '
 
 # ==========================================
@@ -99,8 +128,9 @@ autoload -Uz add-zsh-hook
 add-zsh-hook precmd __kitty_report_pwd
 
 # ==========================================
-# Aliases
+# Functions
 # ==========================================
+
 function y() {
 	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
 
@@ -116,35 +146,21 @@ function y() {
 	rm -f -- "$tmp"
 }
 
+# ==========================================
+# Aliases
+# ==========================================
+
+# File Listing
 alias ls='eza --icons --group-directories-first'
 alias ll='eza -lah --icons --git --group-directories-first'
 alias la='eza -a --icons --group-directories-first'
 alias lt='eza --tree --level=2 --icons'
 
+# Directory Navigation
 alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 
-# Optional command aliases
+# Command Compatibility
 alias bat='batcat'
 alias fd='fdfind'
-
-export BAT_THEME="GitHub"
-
-# ==========================================
-# Directory Navigation
-# ==========================================
-
-setopt AUTO_CD
-setopt AUTO_PUSHD
-setopt PUSHD_IGNORE_DUPS
-setopt PUSHD_SILENT
-
-export PATH="$HOME/.local/bin:$PATH"
-
-# Disable terminal flow control (Ctrl+S / Ctrl+Q)
-stty -ixon
-
-export PATH="$HOME/.dprint/bin:$PATH"
-
-eval "$(zsh-patina activate)"
