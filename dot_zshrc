@@ -2,8 +2,6 @@
 # Environment & PATH
 # ==========================================
 
-#export PATH="$HOME/.local/bin:$PATH"
-
 export BAT_THEME="GitHub"
 
 # ==========================================

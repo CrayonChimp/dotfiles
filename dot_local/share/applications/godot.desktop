@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Godot Engine
+Comment=Godot Game Engine
+#Exec=/home/crayonchimp/.local/opt/godot/Godot
+Exec=/usr/bin/systemd-run --user --scope -- /home/crayonchimp/.local/opt/godot/Godot
+Icon=/home/crayonchimp/.local/opt/godot/godot-icon.png
+Terminal=false
+Categories=Development;IDE;Graphics;
+StartupNotify=false
