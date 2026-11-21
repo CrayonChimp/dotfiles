@@ -145,6 +145,32 @@ def get_active_window():
         return None
 
 
+def get_window_cwd(window):
+    if not window:
+        return os.path.expanduser("~")
+
+    fallback = window.get("cwd") or os.path.expanduser("~")
+
+    try:
+        pid = window.get("pid")
+
+        with open(f"/proc/{pid}/stat") as f:
+            stat = f.read()
+
+        fields = stat[stat.rfind(")") + 2 :].split()
+
+        tty_nr = int(fields[4])
+        tpgid = int(fields[5])
+
+        if tty_nr != 0 and tpgid > 0:
+            return os.readlink(f"/proc/{tpgid}/cwd")
+
+    except (OSError, ValueError, IndexError, TypeError):
+        pass
+
+    return fallback
+
+
 def get_cpu_usage():
     global previous_cpu
 
@@ -334,7 +360,7 @@ def get_git_status(cwd, window_id):
 def build_status():
     window = get_active_window()
 
-    real_cwd = window.get("cwd") if window else os.path.expanduser("~")
+    real_cwd = get_window_cwd(window)
 
     window_id = window.get("id", 0) if window else 0
 

@@ -162,3 +162,9 @@ alias ....='cd ../../..'
 # Command Compatibility
 alias bat='batcat'
 alias fd='fdfind'
+
+# Text Editor
+alias v='nvim'
+
+export EDITOR="nvim"
+export VISUAL="nvim"
