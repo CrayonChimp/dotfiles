@@ -26,6 +26,9 @@ RAM_ICON = "\uefc5"
 GPU_ICON = "\uf2db"
 BATTERY_ICON = "\uf240"
 CHARGING_ICON = "\uf0e7"
+MOUSE_ICON = "\U000f098b"
+MOUSE_CHARGING_ICON = "\U000f089d"
+MOUSE_OFF_ICON = "\U000f037e"
 CLOCK = "\uf43a"
 
 POWERLINE_RIGHT = "\ue0b4"
@@ -43,6 +46,7 @@ COLORS = {
     "gpu": "#91AFC4",
     "ram": "#C1CB91",
     "battery": "#A8B99A",
+    "mouse": "#C58EAD",
     "clock": "#D49A78",
     "added": "#A8B99A",
     "modified": "#C4A77A",
@@ -270,6 +274,106 @@ def get_battery_status():
     return None, False
 
 
+mouse_cache = {
+    "time": 0,
+    "text": "MOU:--",
+}
+
+
+def get_mouse_battery_status():
+    global mouse_cache
+
+    now = time.monotonic()
+
+    # 每 15 秒读取一次，避免频繁调用系统服务
+    if now - mouse_cache["time"] < 15:
+        return mouse_cache["text"]
+
+    label = "MOU:OFF"
+
+    try:
+        # 检查蓝牙连接
+        connected = subprocess.run(
+            ["bluetoothctl", "devices", "Connected"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=True,
+        )
+
+        if "MX Master 3S" not in connected.stdout:
+            mouse_cache = {"time": now, "text": label}
+            return label
+
+        # 查找 UPower 中的 HID++ 电池设备
+        devices = subprocess.run(
+            ["upower", "-e"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=True,
+        ).stdout.splitlines()
+
+        for device in devices:
+            if "battery_hidpp" not in device:
+                continue
+
+            info = subprocess.run(
+                ["upower", "-i", device],
+                capture_output=True,
+                text=True,
+                timeout=2,
+                check=True,
+            ).stdout
+
+            model = re.search(
+                r"^\s*model:\s*(.+)$",
+                info,
+                re.MULTILINE,
+            )
+
+            if not model or model.group(1).strip() != "MX Master 3S":
+                continue
+
+            percentage = re.search(
+                r"^\s*percentage:\s*(\d+)%",
+                info,
+                re.MULTILINE,
+            )
+
+            state = re.search(
+                r"^\s*state:\s*(\S+)",
+                info,
+                re.MULTILINE,
+            )
+
+            if percentage:
+                value = percentage.group(1)
+                battery_state = state.group(1) if state else ""
+
+                if battery_state == "charging":
+                    label = f"MOU:{value}% CHG"
+                elif battery_state == "fully-charged":
+                    label = f"MOU:{value}% FULL"
+                else:
+                    label = f"MOU:{value}%"
+
+            else:
+                label = "MOU:--"
+
+            break
+
+    except (OSError, subprocess.SubprocessError):
+        label = "MOU:--"
+
+    mouse_cache = {
+        "time": now,
+        "text": label,
+    }
+
+    return label
+
+
 def get_git_status(cwd, window_id):
     if not cwd:
         return None
@@ -380,7 +484,7 @@ def build_status():
     # Pop!_OS
     left.append(
         paint(
-            " " + POP + " Pop!_OS ",
+            POP + " Pop!_OS ",
             COLORS["pop_fg"],
             COLORS["pop"],
         )
@@ -405,14 +509,10 @@ def build_status():
         left.append(paint(" " + git["branch"], COLORS["white"], COLORS["git"]))
 
         if git["ahead"] > 0:
-            left.append(
-                paint(" ^ " + str(git["ahead"]), COLORS["white"], COLORS["git"])
-            )
+            left.append(paint(" ▲" + str(git["ahead"]), "#8FAF83", COLORS["git"]))
 
         if git["behind"] > 0:
-            left.append(
-                paint(" v " + str(git["behind"]), COLORS["white"], COLORS["git"])
-            )
+            left.append(paint(" ▼" + str(git["behind"]), "#C77F7D", COLORS["git"]))
 
         for icon, key in (
             (MODIFIED, "modified"),
@@ -437,10 +537,16 @@ def build_status():
     cpu_text = "CPU:" + (str(cpu) + "%" if cpu is not None else "--")
     gpu_text = "GPU:" + (str(gpu_temp) + "°C" if gpu_temp is not None else "--")
     ram_text = f"RAM:{mem_used:.1f}G" if mem_used is not None else "RAM:--"
-
     battery_text = f"BAT:{battery}%" if battery is not None else "BAT:--"
+    mouse_text = get_mouse_battery_status()
 
     battery_icon = CHARGING_ICON if charging else BATTERY_ICON
+    if mouse_text == "MOU:OFF":
+        mouse_icon = MOUSE_OFF_ICON
+    elif " CHG" in mouse_text:
+        mouse_icon = MOUSE_CHARGING_ICON
+    else:
+        mouse_icon = MOUSE_ICON
 
     right = [
         separator(COLORS["right"], glyph=POWERLINE_LEFT),
@@ -465,7 +571,12 @@ def build_status():
             COLORS["right"],
         ),
         paint(
-            " " + CLOCK + " " + datetime.now().strftime("%H:%M") + " ",
+            " " + mouse_icon + " " + mouse_text.replace("MOUSE:", "") + " ",
+            COLORS["mouse"],
+            COLORS["right"],
+        ),
+        paint(
+            " " + CLOCK + " " + datetime.now().strftime("%H:%M"),
             COLORS["clock"],
             COLORS["right"],
         ),
@@ -473,12 +584,49 @@ def build_status():
     ]
 
     left_text = "".join(left)
-    right_text = "".join(right)
 
     columns = shutil.get_terminal_size((80, 24)).columns
-    gap = max(1, columns - display_width(left_text) - display_width(right_text))
 
-    return left_text + (" " * gap) + right_text
+    right_parts = right[1:-1]
+
+    hide_order = [
+        1,  # GPU
+        0,  # CPU
+        2,  # RAM
+        3,  # Battery
+        4,  # Clock
+    ]
+
+    def make_right(parts):
+        visible = [part for part in parts if part is not None]
+
+        if not visible:
+            return ""
+
+        return (
+            separator(COLORS["right"], glyph=POWERLINE_LEFT)
+            + "".join(visible)
+            + separator(COLORS["right"], glyph=POWERLINE_RIGHT)
+        )
+
+    right_text = make_right(right_parts)
+
+    for index in hide_order:
+        if display_width(left_text) + 1 + display_width(right_text) <= columns:
+            break
+
+        right_parts[index] = None
+        right_text = make_right(right_parts)
+
+    if display_width(left_text) >= columns:
+        return left_text
+
+    if not right_text:
+        return left_text
+
+    gap = columns - display_width(left_text) - display_width(right_text)
+
+    return left_text + (" " * max(1, gap)) + right_text
 
 
 def wake_statusbar(signum, frame):

@@ -17,11 +17,6 @@ return {
 	},
 
 	opts = {
-		format_on_save = {
-			timeout_ms = 500,
-			lsp_format = "never",
-		},
-
 		formatters_by_ft = {
 			-- Lua / Python
 			lua = { "dprint" },
@@ -52,6 +47,9 @@ return {
 			sh = { "dprint" },
 			bash = { "dprint" },
 			zsh = { "dprint" },
+
+			-- Rust
+			rust = { "rustfmt" },
 
 			-- Game development
 			gdscript = { "gdformat" },

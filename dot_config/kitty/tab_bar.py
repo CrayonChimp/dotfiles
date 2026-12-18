@@ -23,9 +23,9 @@ def draw_tab(
 ):
     default_bg = as_rgb(color_as_int(draw_data.default_bg))
     bg = rgb(PALETTES[(tab.tab_id - 1) % len(PALETTES)])
-    fg = rgb(TEXT_COLOR)
+    fg = rgb(TEXT_COLOR if tab.is_active else "#C8C0B2")
 
-    marker = "●" if tab.is_active else " "
+    marker = "" if tab.is_active else ""
     title = tab.title
 
     content_width = TAB_WIDTH - 4

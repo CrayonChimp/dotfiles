@@ -1,2 +1,2 @@
 launch --env KITTY_SI_RUN_COMMAND_AT_STARTUP=fastfetch
-launch --type=tab-dock --dock-edge=bottom --dock-size=1 --dock-skip-focus --spacing margin=0 --spacing padding=5 /usr/bin/python3 -u /home/crayonchimp/.config/kitty/statusbar.py
+launch --type=os-window-dock --dock-edge=bottom --dock-size=1 --dock-skip-focus --spacing margin=4 --spacing padding-v=4 --spacing padding-h=2 /usr/bin/python3 -u /home/crayonchimp/.config/kitty/statusbar.py
