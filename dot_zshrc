@@ -173,3 +173,4 @@ PROMPT_EOL_MARK=''
 
 # opencode
 export PATH=/home/crayonchimp/.opencode/bin:$PATH
+oc() { command opencode -c "$@"; }
