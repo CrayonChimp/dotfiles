@@ -59,6 +59,23 @@ def detect():
     return "light"
 
 
+
+def sync_btop():
+    themes_dir = H / ".config/btop/themes"
+    themes_dir.mkdir(parents=True, exist_ok=True)
+
+    theme = Path("/usr/share/btop/themes") / (
+        "nord.theme" if detect() == "dark" else "paper.theme"
+    )
+    if not theme.is_file():
+        raise SystemExit("btop theme not found: " + str(theme))
+
+    link = themes_dir / "current.theme"
+    temporary = themes_dir / ".current.theme.tmp"
+    temporary.unlink(missing_ok=True)
+    temporary.symlink_to(theme)
+    temporary.replace(link)
+
 def resolve(d, s):
     if s.get("mode") == "system":
         name = d["auto_dark"] if detect() == "dark" else d["auto_light"]
@@ -225,6 +242,7 @@ def main():
 
     if args[0] == "sync":
         _, _, name = active()
+        sync_btop()
         ok = apply()
         if "--quiet" not in args:
             print("Current theme: " + name +

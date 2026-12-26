@@ -590,18 +590,18 @@ def build_status():
     battery_capacity, battery_charging = get_battery_status()
 
     cpu_text = (
-        "CPU:"
+        ""
         + (str(cpu) + "%" if cpu is not None else "--")
         + "/"
         + (str(cpu_temp) + "°C" if cpu_temp is not None else "--")
     )
     gpu_text = (
-        "GPU:"
+        ""
         + (str(gpu_usage) + "%" if gpu_usage is not None else "--")
         + "/"
         + (str(gpu_temp) + "°C" if gpu_temp is not None else "--")
     )
-    ram_text = f"RAM:{mem_used:.1f}G" if mem_used is not None else "RAM:--"
+    ram_text = f"{mem_used:.1f}G" if mem_used is not None else "--"
     battery_icon = CHARGING_ICON if battery_charging else BATTERY_ICON
     battery_text = (
         str(battery_capacity) + "%"
