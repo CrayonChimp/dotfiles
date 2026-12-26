@@ -25,7 +25,8 @@ UNTRACKED = "\U000f0a4c"
 CPU_ICON = "\U000f0ee0"
 RAM_ICON = "\uefc5"
 GPU_ICON = "\uf2db"
-BATTERY_ICON = "\uf240"
+BATTERY_ICON = "\U000f0948"
+BATTERY_CHARGING_ICON = "\U000f12a5"
 CHARGING_ICON = "\uf0e7"
 MOUSE_ICON = "\U000f098b"
 MOUSE_OFF_ICON = "\U000f037e"
@@ -601,7 +602,7 @@ def build_status():
         + (str(gpu_temp) + "°C" if gpu_temp is not None else "--")
     )
     ram_text = f"RAM:{mem_used:.1f}G" if mem_used is not None else "RAM:--"
-    battery_icon = CHARGING_ICON if battery_charging else BATTERY_ICON
+    battery_icon = BATTERY_CHARGING_ICON if battery_charging else BATTERY_ICON
     battery_text = (
         "BAT:" + str(battery_capacity) + "%"
         if battery_capacity is not None
@@ -616,7 +617,7 @@ def build_status():
     if mouse_text == "MOU:OFF":
         mouse_icon = MOUSE_OFF_ICON
     else:
-        mouse_icon = MOUSE_ICON
+        mouse_icon = CHARGING_ICON if mouse_charging else MOUSE_ICON
 
     right = [
         separator(COLORS["right"], glyph=POWERLINE_LEFT),
@@ -641,9 +642,7 @@ def build_status():
             COLORS["right"],
         ),
         paint(
-            " " + mouse_icon
-            + (" " + CHARGING_ICON if mouse_charging else "")
-            + " " + mouse_text,
+            " " + mouse_icon + " " + mouse_text,
             COLORS["mouse"],
             COLORS["right"],
         ),
