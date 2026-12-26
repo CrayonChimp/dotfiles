@@ -2,3 +2,5 @@ packages/
 README.md
 .gitignore
 
+.config/kitty/__pycache__
+.config/kitty/__pycache__/**

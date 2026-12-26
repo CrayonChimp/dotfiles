@@ -10,6 +10,29 @@ require("config.options")
 require("config.keymaps")
 require("config.lazy")
 require("config.colors")
+
+-- Kitty theme sync server
+local theme_runtime = vim.env.XDG_RUNTIME_DIR
+    or ("/run/user/" .. vim.fn.getuid())
+
+vim.fn.mkdir(theme_runtime, "p")
+
+local theme_socket = theme_runtime
+    .. "/kitty-nvim-" .. vim.fn.getpid() .. ".sock"
+
+pcall(vim.fn.serverstart, theme_socket)
+
+vim.api.nvim_create_user_command("KittyThemeReload", function()
+    require("config.colors").reload()
+end, { desc = "Reload Kitty synchronized colors" })
+
+vim.api.nvim_create_autocmd("VimLeavePre", {
+    once = true,
+    callback = function()
+        pcall(vim.fn.serverstop, theme_socket)
+        pcall(vim.uv.fs_unlink, theme_socket)
+    end,
+})
 require("config.diagnostics")
 require("config.startup")
 

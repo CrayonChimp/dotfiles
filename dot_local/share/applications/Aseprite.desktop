@@ -2,7 +2,7 @@
 Name=Aseprite
 Comment=Play this game on Steam
 Exec=steam steam://rungameid/431730
-Icon=steam_icon_431730
+Icon=aseprite
 Terminal=false
 Type=Application
 Categories=Game;

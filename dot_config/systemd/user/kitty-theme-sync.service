@@ -1,0 +1,7 @@
+[Unit]
+Description=Synchronize Kitty and Neovim themes with COSMIC
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/kitty-theme sync --quiet

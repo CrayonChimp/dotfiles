@@ -23,7 +23,7 @@ schema_list:
 
 # 菜单
 menu:
-  page_size: 5  # 候选词个数
+  page_size: 8  # 候选词个数
   # alternative_select_labels: [ ①, ②, ③, ④, ⑤, ⑥, ⑦, ⑧, ⑨, ⑩ ]  # 修改候选项标签
   # alternative_select_keys: ASDFGHJKL  # 如编码字符占用数字键，则需另设选字键（注意在雾凇中，大写字母也作为编码了）
 
@@ -89,7 +89,6 @@ ascii_composer:
 # 首尾跳转               home | end
 navigator:
   bindings:
-    Left: left_by_char_no_loop
     Right: right_by_char_no_loop
     Shift+Left: left_by_syllable
     Shift+Right: right_by_syllable
@@ -209,6 +208,12 @@ key_binder:
   select_last_character: "bracketright"  # 右中括号 ]
 
   bindings:
+    - { when: composing, accept: Left, set_option: _left_key_blocked }
+    - { when: has_menu, accept: Up, send: Page_Up }
+    - { when: has_menu, accept: Down, send: Page_Down }
+    - { when: has_menu, accept: Right, send: Down }
+    - { when: has_menu, accept: Tab, send: Down }
+
     # Tab / Shift+Tab 切换光标至下/上一个拼音
     - { when: composing, accept: Shift+Tab, send: Shift+Left }
     - { when: composing, accept: Tab, send: Shift+Right }

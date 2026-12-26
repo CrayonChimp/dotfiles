@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 import unicodedata
+import atexit
 import signal
 import threading
 from datetime import datetime
@@ -27,7 +28,6 @@ GPU_ICON = "\uf2db"
 BATTERY_ICON = "\uf240"
 CHARGING_ICON = "\uf0e7"
 MOUSE_ICON = "\U000f098b"
-MOUSE_CHARGING_ICON = "\U000f089d"
 MOUSE_OFF_ICON = "\U000f037e"
 CLOCK = "\uf43a"
 
@@ -203,6 +203,43 @@ def get_cpu_usage():
         return None
 
 
+def get_cpu_temperature():
+    hwmon = "/sys/class/hwmon"
+
+    try:
+        for device in os.listdir(hwmon):
+            path = os.path.join(hwmon, device)
+
+            try:
+                with open(os.path.join(path, "name")) as f:
+                    if f.read().strip() != "coretemp":
+                        continue
+            except OSError:
+                continue
+
+            for entry in os.listdir(path):
+                match = re.fullmatch(r"temp(\d+)_label", entry)
+                if not match:
+                    continue
+
+                try:
+                    with open(os.path.join(path, entry)) as f:
+                        label = f.read().strip()
+
+                    if label == "Package id 0":
+                        with open(
+                            os.path.join(path, f"temp{match.group(1)}_input")
+                        ) as f:
+                            return round(int(f.read().strip()) / 1000)
+                except (OSError, ValueError):
+                    continue
+
+    except OSError:
+        pass
+
+    return None
+
+
 def get_memory_usage():
     try:
         with open("/proc/meminfo") as f:
@@ -220,17 +257,17 @@ def get_memory_usage():
         return None, None
 
 
-def get_gpu_temperature():
+def get_gpu_status():
     nvidia_smi = shutil.which("nvidia-smi")
 
     if not nvidia_smi:
-        return None
+        return None, None
 
     try:
         result = subprocess.run(
             [
                 nvidia_smi,
-                "--query-gpu=temperature.gpu",
+                "--query-gpu=utilization.gpu,temperature.gpu",
                 "--format=csv,noheader,nounits",
             ],
             capture_output=True,
@@ -239,10 +276,15 @@ def get_gpu_temperature():
             check=True,
         )
 
-        return int(result.stdout.strip().splitlines()[0])
+        values = result.stdout.strip().splitlines()[0].split(",")
+
+        usage = round(float(values[0]))
+        temperature = round(float(values[1]))
+
+        return usage, temperature
 
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
-        return None
+        return None, None
 
 
 def get_battery_status():
@@ -353,8 +395,6 @@ def get_mouse_battery_status():
 
                 if battery_state == "charging":
                     label = f"MOU:{value}% CHG"
-                elif battery_state == "fully-charged":
-                    label = f"MOU:{value}% FULL"
                 else:
                     label = f"MOU:{value}%"
 
@@ -461,7 +501,21 @@ def get_git_status(cwd, window_id):
     return status
 
 
+
+def load_theme_colors():
+    try:
+        with open(os.path.expanduser('~/.config/kitty/themes/themes.json'), encoding='utf-8') as f:
+            data = json.load(f)
+        with open(os.path.expanduser('~/.local/state/kitty/theme-state.json'), encoding='utf-8') as f:
+            state = json.load(f)
+        name = state.get('resolved_theme', state.get('theme', 'Warm-Light'))
+        return data['themes'][name]['statusbar']
+    except (OSError, ValueError, KeyError, TypeError):
+        return COLORS
+
 def build_status():
+    global COLORS
+    COLORS = load_theme_colors()
     window = get_active_window()
 
     real_cwd = get_window_cwd(window)
@@ -530,21 +584,38 @@ def build_status():
 
     # CPU, GPU, memory and battery
     cpu = get_cpu_usage()
-    gpu_temp = get_gpu_temperature()
+    cpu_temp = get_cpu_temperature()
+    gpu_usage, gpu_temp = get_gpu_status()
     mem_used, mem_total = get_memory_usage()
-    battery, charging = get_battery_status()
+    battery_capacity, battery_charging = get_battery_status()
 
-    cpu_text = "CPU:" + (str(cpu) + "%" if cpu is not None else "--")
-    gpu_text = "GPU:" + (str(gpu_temp) + "°C" if gpu_temp is not None else "--")
+    cpu_text = (
+        "CPU:"
+        + (str(cpu) + "%" if cpu is not None else "--")
+        + "/"
+        + (str(cpu_temp) + "°C" if cpu_temp is not None else "--")
+    )
+    gpu_text = (
+        "GPU:"
+        + (str(gpu_usage) + "%" if gpu_usage is not None else "--")
+        + "/"
+        + (str(gpu_temp) + "°C" if gpu_temp is not None else "--")
+    )
     ram_text = f"RAM:{mem_used:.1f}G" if mem_used is not None else "RAM:--"
-    battery_text = f"BAT:{battery}%" if battery is not None else "BAT:--"
+    battery_icon = CHARGING_ICON if battery_charging else BATTERY_ICON
+    battery_text = (
+        str(battery_capacity) + "%"
+        if battery_capacity is not None
+        else "--"
+    )
+
     mouse_text = get_mouse_battery_status()
 
-    battery_icon = CHARGING_ICON if charging else BATTERY_ICON
+    mouse_charging = " CHG" in mouse_text
+    mouse_text = mouse_text.replace(" CHG", "")
+
     if mouse_text == "MOU:OFF":
         mouse_icon = MOUSE_OFF_ICON
-    elif " CHG" in mouse_text:
-        mouse_icon = MOUSE_CHARGING_ICON
     else:
         mouse_icon = MOUSE_ICON
 
@@ -571,7 +642,9 @@ def build_status():
             COLORS["right"],
         ),
         paint(
-            " " + mouse_icon + " " + mouse_text.replace("MOUSE:", "") + " ",
+            " " + mouse_icon
+            + (" " + CHARGING_ICON if mouse_charging else "")
+            + " " + mouse_text.replace("MOU:", "") + " ",
             COLORS["mouse"],
             COLORS["right"],
         ),
@@ -593,8 +666,9 @@ def build_status():
         1,  # GPU
         0,  # CPU
         2,  # RAM
-        3,  # Battery
-        4,  # Clock
+        4,  # Mouse
+        5,  # Clock
+        3,  # Battery (keep as long as possible)
     ]
 
     def make_right(parts):
@@ -634,6 +708,34 @@ def wake_statusbar(signum, frame):
 
 
 def main():
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
+    pid_file = (
+        os.path.join(runtime_dir, "kitty-statusbar.pid")
+        if runtime_dir else None
+    )
+
+    if pid_file:
+        with open(pid_file, "w", encoding="ascii") as f:
+            f.write(str(os.getpid()))
+
+    def cleanup_pid_file():
+        if not pid_file:
+            return
+        try:
+            with open(pid_file, encoding="ascii") as f:
+                if f.read().strip() == str(os.getpid()):
+                    os.remove(pid_file)
+        except OSError:
+            pass
+
+    def stop_statusbar(signum, frame):
+        cleanup_pid_file()
+        raise SystemExit(0)
+
+    atexit.register(cleanup_pid_file)
+    signal.signal(signal.SIGTERM, stop_statusbar)
+    signal.signal(signal.SIGHUP, stop_statusbar)
+
     signal.signal(signal.SIGUSR1, wake_statusbar)
     signal.signal(signal.SIGWINCH, wake_statusbar)
 

@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 KITTY = "/home/crayonchimp/.local/opt/kitty/bin/kitty"
-STATUSBAR = "/home/crayonchimp/.config/kitty/statusbar.py"
+SESSION = "/home/crayonchimp/.config/kitty/statusbar.session"
 
 args = sys.argv[1:]
 
@@ -19,20 +19,18 @@ else:
     kitty_args = args
     program_args = []
 
+with open(SESSION, encoding="utf-8") as session_file:
+    session_content = session_file.read()
+
 if program_args:
-    main_launch = "launch " + shlex.join(program_args)
-else:
-    main_launch = "launch --env KITTY_SI_RUN_COMMAND_AT_STARTUP=fastfetch"
-
-dock_launch = (
-    "launch --type=tab-dock --dock-edge=bottom --dock-size=1 "
-    "--dock-skip-focus --spacing margin=0 --spacing padding=5 "
-    + shlex.quote("/usr/bin/python3")
-    + " -u "
-    + shlex.quote(STATUSBAR)
-)
-
-session_content = main_launch + "\n" + dock_launch + "\n"
+    lines = session_content.splitlines()
+    for index, line in enumerate(lines):
+        if line.strip() == "launch --env KITTY_SI_RUN_COMMAND_AT_STARTUP=fastfetch":
+            lines[index] = "launch " + shlex.join(program_args)
+            break
+    else:
+        raise RuntimeError("Fastfetch launch command not found in statusbar.session")
+    session_content = "\n".join(lines) + "\n"
 
 fd, session_path = tempfile.mkstemp(prefix="kitty-session-", suffix=".conf")
 

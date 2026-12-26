@@ -308,6 +308,27 @@ local function render(buf, target_width, target_height)
 	return max_width, content_height
 end
 
+-- 主题切换后重新应用 Dashboard 的 ANSI RGB 高亮
+function M.refresh()
+	local refreshed = {}
+
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		if vim.api.nvim_win_is_valid(win) then
+			local buf = vim.api.nvim_win_get_buf(win)
+
+			if vim.b[buf].welcome_page and not refreshed[buf] then
+				render(
+					buf,
+					vim.api.nvim_win_get_width(win),
+					vim.api.nvim_win_get_height(win)
+				)
+
+				refreshed[buf] = true
+			end
+		end
+	end
+end
+
 function M.create_buffer()
 	local buf = vim.api.nvim_create_buf(false, true)
 

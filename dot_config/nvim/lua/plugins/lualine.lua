@@ -6,30 +6,7 @@ return {
 	opts = {
 		options = {
 			icons_enabled = false,
-			theme = {
-				normal = {
-					a = { fg = "#EBE5D2", bg = "#A65E3F", gui = "bold" },
-					b = { fg = "#40372D", bg = "#D9D1BE" },
-					c = { fg = "#65594C", bg = "#EBE5D2" },
-				},
-				insert = {
-					a = { fg = "#EBE5D2", bg = "#315C36", gui = "bold" },
-				},
-				visual = {
-					a = { fg = "#EBE5D2", bg = "#8C6847", gui = "bold" },
-				},
-				replace = {
-					a = { fg = "#EBE5D2", bg = "#A33D32", gui = "bold" },
-				},
-				command = {
-					a = { fg = "#EBE5D2", bg = "#75685A", gui = "bold" },
-				},
-				inactive = {
-					a = { fg = "#9A8E7D", bg = "#E4DDC9" },
-					b = { fg = "#9A8E7D", bg = "#E4DDC9" },
-					c = { fg = "#9A8E7D", bg = "#EBE5D2" },
-				},
-			},
+			theme = require("config.lualine_theme"),
 
 			component_separators = "",
 			section_separators = "",
@@ -40,7 +17,58 @@ return {
 		},
 
 		sections = {
-			lualine_a = { "mode" },
+			lualine_a = {
+				{
+					"mode",
+					color = function()
+						local path = vim.fn.expand("~/.local/state/kitty/theme-state.json")
+						local ok, lines = pcall(vim.fn.readfile, path)
+						local theme = "Warm-Light"
+
+						if ok then
+							local decoded, state = pcall(
+								vim.json.decode,
+							table.concat(lines, "\n")
+							)
+							if decoded then
+								theme = state.resolved_theme or state.theme or theme
+							end
+						end
+
+						local mode = vim.fn.mode()
+
+						if theme == "Nord" then
+							local colors = {
+								n = "#88C0D0",
+								i = "#A3BE8C",
+								v = "#B48EAD",
+								V = "#B48EAD",
+								["\22"] = "#B48EAD",
+								r = "#BF616A",
+								c = "#EBCB8B",
+								s = "#B48EAD",
+								S = "#B48EAD",
+								t = "#81A1C1",
+							}
+							return { fg = "#2E3440", bg = colors[mode] or colors.n, gui = "bold" }
+						end
+
+						local colors = {
+							n = "#A65E3F",
+							i = "#315C36",
+							v = "#8C6847",
+							V = "#8C6847",
+							["\22"] = "#8C6847",
+							r = "#A33D32",
+							c = "#75685A",
+							s = "#8C6847",
+							S = "#8C6847",
+							t = "#52758A",
+						}
+						return { fg = "#EBE5D2", bg = colors[mode] or colors.n, gui = "bold" }
+					end,
+				},
+			},
 			lualine_b = { "branch" },
 			lualine_c = {
 				{

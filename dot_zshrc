@@ -2,7 +2,7 @@
 # Environment & PATH
 # ==========================================
 
-export BAT_THEME="GitHub"
+
 
 # ==========================================
 # Shell Options
@@ -68,16 +68,17 @@ bindkey '^[[B' down-line-or-beginning-search
 # fzf
 source <(fzf --zsh)
 
-export FZF_DEFAULT_OPTS="
---height=60%
---layout=reverse
---border=rounded
---info=inline
---color=fg:#51483D,bg:#EBE5D2,hl:#718B62
---color=fg+:#40372D,bg+:#DCD5C2,hl+:#718B62
---color=prompt:#718B62,pointer:#718B62,marker:#92734E
---color=spinner:#718B62,header:#92734E
-"
+# fzf colors are generated from the active Kitty theme.
+eval "$(kitty-theme fzf-env)"
+
+theme() {
+    command kitty-theme "$@"
+    local result=$?
+    if (( result == 0 )); then
+        eval "$(command kitty-theme fzf-env)"
+    fi
+    return $result
+}
 
 # zoxide
 eval "$(zoxide init zsh)"
@@ -160,7 +161,23 @@ alias ...='cd ../..'
 alias ....='cd ../../..'
 
 # Command Compatibility
-alias bat='batcat'
+bat() {
+    local theme
+    theme="$(python3 -c '
+import json
+from pathlib import Path
+p = Path.home() / ".local/state/kitty/theme-state.json"
+print(json.loads(p.read_text()).get("resolved_theme", ""))
+' 2>/dev/null)"
+
+    case "$theme" in
+        Nord)       theme="Nord" ;;
+        Warm-Light) theme="GitHub" ;;
+        *)          theme="GitHub" ;;
+    esac
+
+    BAT_THEME="$theme" command batcat "$@"
+}
 alias fd='fdfind'
 
 # Text Editor
@@ -174,3 +191,5 @@ PROMPT_EOL_MARK=''
 # opencode
 export PATH=/home/crayonchimp/.opencode/bin:$PATH
 oc() { command opencode -c "$@"; }
+
+alias lg="lazygit"

@@ -14,6 +14,18 @@ TEXT_COLOR = "#FFF8EF"
 TAB_WIDTH = 18
 
 
+def load_theme_palette():
+    import json
+    from pathlib import Path
+    try:
+        data = json.loads((Path.home() / ".config/kitty/themes/themes.json").read_text())
+        state = json.loads((Path.home() / ".local/state/kitty/theme-state.json").read_text())
+        name = state.get("resolved_theme", state.get("theme", "Warm-Light"))
+        return data["themes"][name]["tab_bar"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"palettes": PALETTES, "text": TEXT_COLOR, "inactive_text": "#C8C0B2"}
+
+
 def rgb(value):
     return as_rgb(color_as_int(int(value.lstrip("#"), 16)))
 
@@ -22,8 +34,10 @@ def draw_tab(
     draw_data, screen, tab, before, max_tab_length, index, is_last, extra_data
 ):
     default_bg = as_rgb(color_as_int(draw_data.default_bg))
-    bg = rgb(PALETTES[(tab.tab_id - 1) % len(PALETTES)])
-    fg = rgb(TEXT_COLOR if tab.is_active else "#C8C0B2")
+    palette = load_theme_palette()
+    palettes = palette["palettes"]
+    bg = rgb(palettes[(tab.tab_id - 1) % len(palettes)])
+    fg = rgb(palette["text"] if tab.is_active else palette["inactive_text"])
 
     marker = "" if tab.is_active else ""
     title = tab.title

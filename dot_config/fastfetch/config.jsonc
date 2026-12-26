@@ -24,6 +24,12 @@
       "keyWidth": 15,
     },
     {
+      "type": "display",
+      "key": "│ ├󰍹 Display",
+      "keyColor": "green",
+      "keyWidth": 15,
+    },
+    {
       "type": "cpu",
       "key": "│ ├ CPU   ",
       "keyColor": "green",
