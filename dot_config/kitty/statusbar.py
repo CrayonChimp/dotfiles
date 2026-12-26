@@ -538,7 +538,7 @@ def build_status():
     # Pop!_OS
     left.append(
         paint(
-            POP + " Pop!_OS ",
+            POP + " Pop!_OS",
             COLORS["pop_fg"],
             COLORS["pop"],
         )
@@ -550,7 +550,7 @@ def build_status():
     # Directory
     left.append(
         paint(
-            " " + FOLDER + " " + cwd + " ",
+            " " + FOLDER + " " + cwd,
             COLORS["text"],
             COLORS["dir"],
         )
@@ -577,7 +577,6 @@ def build_status():
             left.append(paint(" " + icon, COLORS[key], COLORS["git"]))
             left.append(paint(" " + str(git[key]), COLORS["white"], COLORS["git"]))
 
-        left.append(paint(" ", COLORS["white"], COLORS["git"]))
         left.append(separator(COLORS["git"]))
     else:
         left.append(separator(COLORS["dir"]))
@@ -590,23 +589,23 @@ def build_status():
     battery_capacity, battery_charging = get_battery_status()
 
     cpu_text = (
-        ""
+        "CPU:"
         + (str(cpu) + "%" if cpu is not None else "--")
         + "/"
         + (str(cpu_temp) + "°C" if cpu_temp is not None else "--")
     )
     gpu_text = (
-        ""
+        "GPU:"
         + (str(gpu_usage) + "%" if gpu_usage is not None else "--")
         + "/"
         + (str(gpu_temp) + "°C" if gpu_temp is not None else "--")
     )
-    ram_text = f"{mem_used:.1f}G" if mem_used is not None else "--"
+    ram_text = f"RAM:{mem_used:.1f}G" if mem_used is not None else "RAM:--"
     battery_icon = CHARGING_ICON if battery_charging else BATTERY_ICON
     battery_text = (
-        str(battery_capacity) + "%"
+        "BAT:" + str(battery_capacity) + "%"
         if battery_capacity is not None
-        else "--"
+        else "BAT:--"
     )
 
     mouse_text = get_mouse_battery_status()
@@ -622,34 +621,34 @@ def build_status():
     right = [
         separator(COLORS["right"], glyph=POWERLINE_LEFT),
         paint(
-            " " + CPU_ICON + " " + cpu_text + " ",
+            CPU_ICON + " " + cpu_text,
             COLORS["cpu"],
             COLORS["right"],
         ),
         paint(
-            " " + GPU_ICON + " " + gpu_text + " ",
+            " " + GPU_ICON + " " + gpu_text,
             COLORS["gpu"],
             COLORS["right"],
         ),
         paint(
-            " " + RAM_ICON + " " + ram_text + " ",
+            " " + RAM_ICON + " " + ram_text,
             COLORS["ram"],
             COLORS["right"],
         ),
         paint(
-            " " + battery_icon + " " + battery_text + " ",
+            " " + battery_icon + " " + battery_text,
             COLORS["battery"],
             COLORS["right"],
         ),
         paint(
             " " + mouse_icon
             + (" " + CHARGING_ICON if mouse_charging else "")
-            + " " + mouse_text.replace("MOU:", "") + " ",
+            + " " + mouse_text,
             COLORS["mouse"],
             COLORS["right"],
         ),
         paint(
-            " " + CLOCK + " " + datetime.now().strftime("%H:%M"),
+            " " + CLOCK + " TIM:" + datetime.now().strftime("%H:%M"),
             COLORS["clock"],
             COLORS["right"],
         ),

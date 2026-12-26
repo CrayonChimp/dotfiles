@@ -4,3 +4,7 @@ README.md
 
 .config/kitty/__pycache__
 .config/kitty/__pycache__/**
+
+# Python bytecode cache
+.local/bin/__pycache__
+.local/bin/__pycache__/**

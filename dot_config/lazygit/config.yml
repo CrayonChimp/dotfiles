@@ -4,3 +4,5 @@ gui:
     - [files, worktrees, submodules]
     - [branches, remotes, tags]
     - [commits, reflog]
+
+notARepository: quit
