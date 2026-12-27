@@ -661,12 +661,12 @@ def build_status():
     right_parts = right[1:-1]
 
     hide_order = [
-        1,  # GPU
-        0,  # CPU
-        2,  # RAM
+        3,  # Battery
         4,  # Mouse
+        2,  # RAM
+        0,  # CPU
+        1,  # GPU
         5,  # Clock
-        3,  # Battery (keep as long as possible)
     ]
 
     def make_right(parts):
