@@ -6,6 +6,6 @@ eza	0.23.5	github-release	https://github.com/eza-community/eza	~/.local/opt/eza/
 dprint	0.64.3	github-release	https://github.com/dprint/dprint	~/.local/opt/dprint/dprint
 deja	0.4.2	github-release	https://github.com/Giammarco-Ferranti/deja	~/.local/opt/deja/deja
 tree-sitter	0.27.2	github-release	https://github.com/tree-sitter/tree-sitter	~/.local/opt/tree-sitter/tree-sitter
-kitty	0.50.0	official-installer	https://sw.kovidgoyal.net/kitty/	~/.local/opt/kitty
+kitty	latest	official-installer	https://sw.kovidgoyal.net/kitty/	~/.local/opt/kitty
 imagemagick	7.1.2-35	appimage	https://imagemagick.org/	~/.local/opt/imagemagick/ImageMagick.AppImage
 chezmoi	not-installed	bootstrap	https://github.com/twpayne/chezmoi	~/.local/bin/chezmoi

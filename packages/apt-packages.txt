@@ -8,3 +8,8 @@ fastfetch
 pipx
 curl
 unzip
+
+zsh
+lazygit
+bat
+rustfmt
