@@ -124,7 +124,12 @@ vim.api.nvim_create_autocmd("VimEnter", {
                                 local current_buf = vim.api.nvim_win_get_buf(current_win)
                                 local filetype = vim.bo[current_buf].filetype
 
-                                if current_buf == main_buf or filetype == "neo-tree" or filetype == "aerial" then
+                                local is_floating_neotree = filetype == "neo-tree"
+                                        and vim.api.nvim_win_get_config(current_win).relative ~= ""
+
+                                if current_buf == main_buf
+                                        or (filetype == "neo-tree" and not is_floating_neotree)
+                                        or filetype == "aerial" then
                                         return
                                 end
 
@@ -170,9 +175,22 @@ vim.api.nvim_create_autocmd("VimEnter", {
 			callback = function(ev)
 				local filetype = vim.bo[ev.buf].filetype
 
-				if ev.buf ~= main_buf and filetype ~= "neo-tree" and filetype ~= "aerial" then
-					schedule_close_dashboard()
+				if ev.buf == main_buf or filetype == "aerial" then
+					return
 				end
+
+				if filetype == "neo-tree" then
+					for _, win in ipairs(vim.fn.win_findbuf(ev.buf)) do
+						if vim.api.nvim_win_is_valid(win)
+							and vim.api.nvim_win_get_config(win).relative ~= "" then
+							close_dashboard()
+							return
+						end
+					end
+					return
+				end
+
+				schedule_close_dashboard()
 			end,
 		})
 
@@ -183,9 +201,18 @@ vim.api.nvim_create_autocmd("VimEnter", {
 				local current_buf = vim.api.nvim_win_get_buf(current_win)
 				local filetype = vim.bo[current_buf].filetype
 
-				if current_win ~= main_win and filetype ~= "neo-tree" and filetype ~= "aerial" then
-					schedule_close_dashboard()
+				if current_win == main_win or filetype == "aerial" then
+					return
 				end
+
+				if filetype == "neo-tree" then
+					if vim.api.nvim_win_get_config(current_win).relative ~= "" then
+						close_dashboard()
+					end
+					return
+				end
+
+				schedule_close_dashboard()
 			end,
 		})
 
