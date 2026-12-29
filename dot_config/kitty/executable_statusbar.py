@@ -838,7 +838,7 @@ def main():
 
             try:
                 print(
-                    "\033[2K\r" + build_status(),
+                    "\033[2K\r\033]133;A;redraw=0\007" + build_status(),
                     end="",
                     flush=True,
                 )
