@@ -613,28 +613,22 @@ install_managed_packages() {
 		[[ -n "$name$version$method$package_source$location" ]]; do
 		[[ "$name" =~ ^[[:space:]]*(#|$) ]] && continue
 
-		case "$method" in
-		bootstrap)
+		case "$name:$method" in
+		fzf:github-release) install_fzf ;;
+		neovim:github-release) install_neovim ;;
+		eza:github-release) install_eza ;;
+		dprint:github-release) install_dprint ;;
+		deja:github-release) install_deja ;;
+		tree-sitter:github-release) install_tree_sitter ;;
+		kitty:official-installer) install_kitty ;;
+		imagemagick:appimage) install_imagemagick ;;
+		chezmoi:bootstrap)
 			log "Skipping bootstrap package: $name"
 			continue
 			;;
-		github-release | official-installer | appimage)
-			;;
 		*)
-			die "Unsupported installation method for $name: $method"
+			die "Unknown package or mismatched installation method: $name ($method)"
 			;;
-		esac
-
-		case "$name" in
-		fzf) install_fzf ;;
-		neovim) install_neovim ;;
-		eza) install_eza ;;
-		dprint) install_dprint ;;
-		deja) install_deja ;;
-		tree-sitter) install_tree_sitter ;;
-		kitty) install_kitty ;;
-		imagemagick) install_imagemagick ;;
-		*) die "No installer defined for package: $name" ;;
 		esac
 	done < "$PACKAGE_LIST"
 }
