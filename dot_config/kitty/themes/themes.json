@@ -126,8 +126,8 @@
       "statusbar": {
         "pop": "#B48EAD",
         "dir": "#88C0D0",
-        "git": "#434C5E",
-        "right": "#2E3440",
+        "git": "#242424",
+        "right": "#000000",
         "text": "#2E3440",
         "white": "#ECEFF4",
         "pop_fg": "#2E3440",
