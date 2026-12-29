@@ -513,6 +513,102 @@ install_kitty() {
 	WORK_DIR=""
 }
 
+
+install_zsh_patina() {
+	log "Installing zsh-patina"
+
+	local target release_info asset_url digest
+	case "$(uname -m)" in
+	x86_64) target="x86_64-unknown-linux-gnu" ;;
+	aarch64) target="aarch64-unknown-linux-gnu" ;;
+	*) die "Unsupported architecture for zsh-patina: $(uname -m)" ;;
+	esac
+
+	command -v python3 >/dev/null 2>&1 ||
+		die "python3 is not available"
+	command -v tar >/dev/null 2>&1 ||
+		die "tar is not available"
+	command -v sha256sum >/dev/null 2>&1 ||
+		die "sha256sum is not available"
+
+	check_command_link zsh-patina
+
+	WORK_DIR="$(mktemp -d "$OPT_DIR/.zsh-patina-install.XXXXXX")"
+
+	curl -fsSL \
+		https://api.github.com/repos/michel-kraemer/zsh-patina/releases/latest \
+		-o "$WORK_DIR/release.json"
+
+	release_info="$(
+		python3 - "$target" "$WORK_DIR/release.json" <<'PY_RELEASE'
+import json
+import sys
+
+target, path = sys.argv[1:]
+with open(path, encoding="utf-8") as f:
+    release = json.load(f)
+
+suffix = f"-{target}.tar.gz"
+matches = [
+    asset for asset in release.get("assets", [])
+    if asset["name"].startswith("zsh-patina-v")
+    and asset["name"].endswith(suffix)
+]
+
+if len(matches) != 1:
+    raise SystemExit(
+        f"Expected one Linux asset for {target}, found {len(matches)}"
+    )
+
+asset = matches[0]
+digest = asset.get("digest") or ""
+
+if not digest.startswith("sha256:"):
+    raise SystemExit(f"SHA256 digest unavailable for {asset['name']}")
+
+print(asset["browser_download_url"])
+print(digest)
+PY_RELEASE
+	)" || die "Failed to identify zsh-patina release asset"
+
+	mapfile -t release_fields <<<"$release_info"
+	((${#release_fields[@]} == 2)) ||
+		die "Invalid zsh-patina release metadata"
+
+	asset_url="${release_fields[0]}"
+	digest="${release_fields[1]}"
+
+	[[ "$digest" =~ ^sha256:[a-fA-F0-9]{64}$ ]] ||
+		die "Invalid SHA256 digest for zsh-patina"
+
+	curl -fL "$asset_url" -o "$WORK_DIR/zsh-patina.tar.gz"
+
+	printf '%s  %s\n' "${digest#sha256:}" "$WORK_DIR/zsh-patina.tar.gz" |
+		sha256sum -c - ||
+		die "zsh-patina checksum verification failed"
+
+	mkdir -p "$WORK_DIR/new"
+
+	tar -xzf "$WORK_DIR/zsh-patina.tar.gz" \
+		--strip-components=1 \
+		-C "$WORK_DIR/new"
+
+	[[ -x "$WORK_DIR/new/zsh-patina" ]] ||
+		die "zsh-patina binary not found in archive"
+
+	"$WORK_DIR/new/zsh-patina" activate >/dev/null ||
+		die "zsh-patina binary verification failed"
+
+	replace_install "$WORK_DIR/new" "$OPT_DIR/zsh-patina"
+
+	link_command "$OPT_DIR/zsh-patina/zsh-patina" zsh-patina
+
+	log "zsh-patina installed: $("$OPT_DIR/zsh-patina/zsh-patina" --version 2>&1 | head -1)"
+
+	rm -rf -- "$WORK_DIR"
+	WORK_DIR=""
+}
+
 install_imagemagick() {
 	log "Installing ImageMagick"
 
@@ -621,6 +717,7 @@ install_managed_packages() {
 		deja:github-release) install_deja ;;
 		tree-sitter:github-release) install_tree_sitter ;;
 		kitty:official-installer) install_kitty ;;
+		zsh-patina:github-release) install_zsh_patina ;;
 		imagemagick:appimage) install_imagemagick ;;
 		chezmoi:bootstrap)
 			log "Skipping bootstrap package: $name"
@@ -645,6 +742,7 @@ Options:
   --deja         Install or update Deja
   --tree-sitter  Install or update Tree-sitter
   --kitty        Install or update Kitty
+  --zsh-patina   Install or update zsh-patina
   --imagemagick  Install or update ImageMagick
   --base         Install APT and pipx packages
   --all          Install everything
@@ -685,6 +783,10 @@ main() {
 	--kitty)
 		check_common
 		install_kitty
+		;;
+	--zsh-patina)
+		check_common
+		install_zsh_patina
 		;;
 	--imagemagick)
 		check_common
