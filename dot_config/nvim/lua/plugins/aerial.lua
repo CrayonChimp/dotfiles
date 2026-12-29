@@ -13,6 +13,9 @@ return {
 
 		layout = {
 			width = 25,
+			-- 默认 max_width 是 { 40, 0.2 }，窄终端下会把宽度压到 20%，
+			-- 连带把左侧的 neo-tree 一起缩窄；固定上限保证两栏宽度一致。
+			max_width = 25,
 			resize_to_content = false,
 		},
 	},

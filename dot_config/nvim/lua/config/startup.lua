@@ -5,7 +5,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 	callback = function()
 		local argc = vim.fn.argc()
 
-		-- nvim .：等待 Neo-tree 接管目录后显示右侧 Dashboard
+		-- 有启动参数时不显示 Dashboard；目录启动时在首次绘制前同步打开 Neo-tree + Aerial
 		if argc > 0 then
 			local arg = vim.fn.argv(0)
 
@@ -13,38 +13,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 				return
 			end
 
-			vim.schedule(function()
-				local tree_win = nil
-				local edit_win = nil
-
-				for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-					local config = vim.api.nvim_win_get_config(win)
-
-					if config.relative == "" then
-						local buf = vim.api.nvim_win_get_buf(win)
-
-						if vim.bo[buf].filetype == "neo-tree" then
-							tree_win = win
-						elseif vim.bo[buf].buftype == "" then
-							edit_win = win
-						end
-					end
-				end
-
-				if not tree_win then
-					return
-				end
-
-				if not edit_win then
-					vim.api.nvim_set_current_win(tree_win)
-					vim.cmd("rightbelow vsplit")
-					edit_win = vim.api.nvim_get_current_win()
-				end
-
-				require("config.welcome").show_in_window(edit_win)
-				require("config.file_explorer").ensure(tree_win, edit_win)
-			end)
-
+			require("config.file_explorer").open_directory(arg)
 			return
 		end
 

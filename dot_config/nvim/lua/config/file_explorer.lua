@@ -81,6 +81,54 @@ function M.ensure(tree_win, source_win)
 	return true
 end
 
+-- 供启动阶段（VimEnter）同步打开目录参数，避免先闪出 Neovim 的目录 buffer。
+function M.open_directory(arg)
+	local dir = vim.fn.fnamemodify(arg, ":p")
+
+	if dir ~= "/" then
+		dir = dir:gsub("/$", "")
+	end
+
+	local existing_tree = find_window("neo-tree")
+	local edit_win = (existing_tree and find_source_window(existing_tree)) or api.nvim_get_current_win()
+	local directory_buf = nil
+
+	if edit_win and api.nvim_win_is_valid(edit_win) then
+		local buf = api.nvim_win_get_buf(edit_win)
+
+		if vim.bo[buf].filetype == "directory" then
+			directory_buf = buf
+		end
+	end
+
+	require("neo-tree.command").execute({
+		action = "show",
+		source = "filesystem",
+		position = "left",
+		dir = dir,
+		reveal = true,
+	})
+
+	local tree_win = find_window("neo-tree")
+
+	if not tree_win then
+		return false
+	end
+
+	-- 用空 buffer 替换初始的目录 buffer，避免它被绘制一帧
+	if directory_buf and api.nvim_win_is_valid(edit_win) then
+		local replacement = api.nvim_create_buf(true, false)
+
+		api.nvim_win_set_buf(edit_win, replacement)
+		pcall(api.nvim_buf_delete, directory_buf, { force = true })
+	end
+
+	M.ensure(tree_win, edit_win)
+	api.nvim_set_current_win(tree_win)
+
+	return true
+end
+
 function M.open()
 	local tree_win = find_window("neo-tree")
 
@@ -106,9 +154,7 @@ function M.open()
 		tree_win = find_window("neo-tree")
 
 		if tree_win and source_win and api.nvim_win_is_valid(source_win) then
-            print("before ensure:", api.nvim_win_get_width(tree_win))
 			M.ensure(tree_win, source_win)
-            print("after ensure:", api.nvim_win_get_width(tree_win))
 			api.nvim_set_current_win(tree_win)
 		end
 	end)
