@@ -28,6 +28,11 @@ local function open_or_preview(state)
 	local extension = vim.fn.fnamemodify(path, ":e"):lower()
 
 	if node.type == "file" and image_extensions[extension] then
+		if not vim.env.KITTY_WINDOW_ID then
+			commands.open(state)
+			return
+		end
+
 		preview.show(state)
 
 		local preview_win
@@ -48,6 +53,7 @@ local function open_or_preview(state)
 
 		local preview_buf = vim.api.nvim_win_get_buf(preview_win)
 
+		require("lazy").load({ plugins = { "image.nvim" } })
 		require("image").hijack_buffer(path, preview_win, preview_buf)
 		return
 	end
@@ -106,7 +112,8 @@ return {
 		},
 
 		filesystem = {
-			hijack_netrw_behavior = "open_default",
+			-- 目录参数由 config.file_explorer.open_directory 在 VimEnter 中同步接管。
+			hijack_netrw_behavior = "disabled",
 
 			window = {
 				mappings = {

@@ -1,5 +1,7 @@
+local port = tonumber(vim.env.GODOT_LSP_PORT or "") or 6005
+
 return {
-	cmd = vim.lsp.rpc.connect("127.0.0.1", 6005),
+	cmd = vim.lsp.rpc.connect("127.0.0.1", port),
 	filetypes = { "gdscript" },
 	root_markers = { "project.godot", ".git" },
 
@@ -30,7 +32,11 @@ return {
 
 		-- Diagnostics
 		lsp_map("n", "<leader>dd", vim.diagnostic.open_float, "Show diagnostic")
-		lsp_map("n", "<leader>dn", vim.diagnostic.goto_next, "Next diagnostic")
-		lsp_map("n", "<leader>dp", vim.diagnostic.goto_prev, "Previous diagnostic")
+		lsp_map("n", "<leader>dn", function()
+			vim.diagnostic.jump({ count = 1 })
+		end, "Next diagnostic")
+		lsp_map("n", "<leader>dp", function()
+			vim.diagnostic.jump({ count = -1 })
+		end, "Previous diagnostic")
 	end,
 }

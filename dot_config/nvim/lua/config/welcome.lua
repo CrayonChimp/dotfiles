@@ -402,6 +402,9 @@ function M.show_in_window(win)
 
 		closed = true
 		pcall(vim.api.nvim_del_augroup_by_id, group)
+		pcall(vim.keymap.del, "n", "q", {
+			buffer = source_buf,
+		})
 
 		if vim.api.nvim_win_is_valid(float_win) then
 			vim.api.nvim_win_close(float_win, true)
@@ -423,12 +426,38 @@ function M.show_in_window(win)
 			return
 		end
 
+		local current_win = vim.api.nvim_get_current_win()
+
+		if current_win ~= win and vim.api.nvim_win_is_valid(current_win) then
+			local current_buf = vim.api.nvim_win_get_buf(current_win)
+			local filetype = vim.bo[current_buf].filetype
+			local floating = vim.api.nvim_win_get_config(current_win).relative ~= ""
+
+			if filetype == "neo-tree" and floating then
+				close_dashboard()
+				return
+			elseif
+				current_buf ~= source_buf
+				and filetype ~= "neo-tree"
+				and filetype ~= "aerial"
+			then
+				close_dashboard()
+				return
+			end
+		end
+
 		local width = vim.api.nvim_win_get_width(win)
 		local height = vim.api.nvim_win_get_height(win)
 
 		render(buf, math.min(max_width, width), math.min(content_height, height))
 		vim.api.nvim_win_set_config(float_win, get_config())
 	end
+
+	vim.keymap.set("n", "q", close_dashboard, {
+		buffer = source_buf,
+		silent = true,
+		desc = "Close startup screen",
+	})
 
 	vim.api.nvim_create_autocmd({
 		"WinResized",
@@ -440,11 +469,20 @@ function M.show_in_window(win)
 		end,
 	})
 
-	vim.api.nvim_create_autocmd("BufEnter", {
+	vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
 		group = group,
 		callback = function()
 			vim.schedule(relayout)
 		end,
+	})
+
+	vim.api.nvim_create_autocmd({
+		"TextChanged",
+		"TextChangedI",
+	}, {
+		group = group,
+		buffer = source_buf,
+		callback = close_dashboard,
 	})
 
 	vim.api.nvim_create_autocmd("BufWipeout", {
@@ -459,11 +497,8 @@ function M.show_in_window(win)
 		callback = function(ev)
 			local closed_win = tonumber(ev.match)
 
-			if closed_win == win then
+			if closed_win == win or closed_win == float_win then
 				close_dashboard()
-			elseif closed_win == float_win then
-				closed = true
-				pcall(vim.api.nvim_del_augroup_by_id, group)
 			end
 		end,
 	})
@@ -474,10 +509,6 @@ end
 function M.quit()
 	local current_win = vim.api.nvim_get_current_win()
 	local current_buf = vim.api.nvim_win_get_buf(current_win)
-
-	if vim.b[current_buf].welcome_page then
-		return
-	end
 
 	local tree_exists = false
 	local edit_windows = {}

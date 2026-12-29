@@ -4,7 +4,7 @@ return {
 	event = "VeryLazy",
 
 	opts = {
-		delay = 500,
+		delay = 250,
 
 		preset = "classic",
 
@@ -13,9 +13,7 @@ return {
 		},
 
 		spec = {
-			{ "<leader>b", desc = "Buffers" },
-			{ "<leader>c", group = "Code" },
-			{ "<leader>d", group = "Diagnostics" },
+			{ "<leader>b", group = "Buffers" },
 			{ "<leader>e", desc = "File explorer" },
 			{ "<leader>f", group = "Find / Format" },
 			{ "<leader>g", group = "Git" },
@@ -23,8 +21,8 @@ return {
 			{ "<leader>o", desc = "Document symbols" },
 			{ "<leader>q", desc = "Quit window" },
 			{ "<leader>Q", desc = "Quit Neovim" },
-			{ "<leader>r", group = "Rename" },
 			{ "<leader>w", desc = "Save file" },
+			{ "<leader>x", group = "Diagnostics" },
 		},
 
 		win = {

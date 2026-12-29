@@ -1,33 +1,49 @@
+import sys
+import unicodedata
+from pathlib import Path
+
 from kitty.tab_bar import as_rgb, color_as_int
 
+_CONFIG_DIR = Path(__file__).resolve().parent
+if str(_CONFIG_DIR) not in sys.path:
+    sys.path.insert(0, str(_CONFIG_DIR))
 
-PALETTES = [
-    "#74432F",  # Terracotta
-    "#4D633F",  # Olive
-    "#49627F",  # Slate Blue
-    "#604B6C",  # Lavender
-    "#80652F",  # Antique Gold
-    "#37665F",  # Teal
-]
+from theme_common import load_section  # noqa: E402
 
-TEXT_COLOR = "#FFF8EF"
 TAB_WIDTH = 18
 
 
 def load_theme_palette():
-    import json
-    from pathlib import Path
-    try:
-        data = json.loads((Path.home() / ".config/kitty/themes/themes.json").read_text())
-        state = json.loads((Path.home() / ".local/state/kitty/theme-state.json").read_text())
-        name = state.get("resolved_theme", state.get("theme", "Warm-Light"))
-        return data["themes"][name]["tab_bar"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return {"palettes": PALETTES, "text": TEXT_COLOR, "inactive_text": "#C8C0B2"}
+    return load_section("tab_bar")
 
 
 def rgb(value):
     return as_rgb(color_as_int(int(value.lstrip("#"), 16)))
+
+
+def char_width(char):
+    if unicodedata.combining(char):
+        return 0
+
+    return 2 if unicodedata.east_asian_width(char) in ("F", "W") else 1
+
+
+def display_width(text):
+    return sum(char_width(char) for char in text)
+
+
+def truncate_width(text, max_width):
+    result = []
+    width = 0
+
+    for char in text:
+        cw = char_width(char)
+        if width + cw > max_width:
+            break
+        result.append(char)
+        width += cw
+
+    return "".join(result)
 
 
 def draw_tab(
@@ -43,20 +59,24 @@ def draw_tab(
     title = tab.title
 
     content_width = TAB_WIDTH - 4
-    title_width = content_width - 2
+    prefix = marker + " "
+    title_width = max(0, content_width - display_width(prefix))
 
-    if len(title) > title_width:
+    if display_width(title) > title_width:
         parts = title.rstrip("/").split("/")
         suffix = ""
 
         for part in reversed(parts):
             candidate = part if not suffix else part + "/" + suffix
-            if len("../" + candidate) > title_width:
+            if display_width("../" + candidate) > title_width:
                 break
             suffix = candidate
 
         title = "../" + suffix
-    label = f"{marker} {title}".ljust(content_width)
+
+    title = truncate_width(title, title_width)
+    label = prefix + title
+    label += " " * max(0, content_width - display_width(label))
 
     # 左侧圆角
     screen.cursor.bg = default_bg

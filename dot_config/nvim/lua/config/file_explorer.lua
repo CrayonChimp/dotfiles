@@ -2,6 +2,23 @@ local M = {}
 
 local api = vim.api
 
+local MIN_AERIAL_HEIGHT = 6
+local MAX_AERIAL_HEIGHT = 16
+local MIN_EDIT_HEIGHT = 8
+local AERIAL_RATIO = 0.35
+
+local function aerial_height()
+	local available = vim.o.lines - vim.o.cmdheight - 2
+
+	if available < MIN_EDIT_HEIGHT + MIN_AERIAL_HEIGHT + 2 then
+		return nil
+	end
+
+	local proportional = math.floor((available - 2) * AERIAL_RATIO)
+
+	return math.max(MIN_AERIAL_HEIGHT, math.min(MAX_AERIAL_HEIGHT, proportional))
+end
+
 local function find_window(filetype)
 	for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
 		if api.nvim_win_is_valid(win) then
@@ -43,6 +60,23 @@ local function find_source_window(tree_win)
 	end
 end
 
+function M.resize_aerial()
+	local aerial_win = find_window("aerial")
+
+	if not aerial_win then
+		return
+	end
+
+	local height = aerial_height()
+
+	if not height then
+		pcall(api.nvim_win_close, aerial_win, true)
+		return
+	end
+
+	pcall(api.nvim_win_set_height, aerial_win, height)
+end
+
 function M.ensure(tree_win, source_win)
 	tree_win = tree_win or find_window("neo-tree")
 	source_win = source_win or find_source_window(tree_win)
@@ -51,27 +85,35 @@ function M.ensure(tree_win, source_win)
 		return false
 	end
 
+	local height = aerial_height()
 	local aerial_win = find_window("aerial")
 
 	if aerial_win then
-		local tree_pos = api.nvim_win_get_position(tree_win)
-		local aerial_pos = api.nvim_win_get_position(aerial_win)
+		if height then
+			local tree_pos = api.nvim_win_get_position(tree_win)
+			local aerial_pos = api.nvim_win_get_position(aerial_win)
 
-		local correctly_placed = aerial_pos[2] == tree_pos[2] and aerial_pos[1] > tree_pos[1]
+			local correctly_placed = aerial_pos[2] == tree_pos[2] and aerial_pos[1] > tree_pos[1]
 
-		if correctly_placed then
-			require("aerial").open_in_win(aerial_win, source_win)
-			vim.wo[aerial_win].winfixheight = true
-			return true
+			if correctly_placed then
+				require("aerial").open_in_win(aerial_win, source_win)
+				vim.wo[aerial_win].winfixheight = true
+				api.nvim_win_set_height(aerial_win, height)
+				return true
+			end
 		end
 
 		api.nvim_win_close(aerial_win, true)
 	end
 
+	if not height then
+		return true
+	end
+
 	local target_win
 
 	api.nvim_win_call(tree_win, function()
-		vim.cmd("belowright 16split")
+		vim.cmd(("belowright %dsplit"):format(height))
 		target_win = api.nvim_get_current_win()
 	end)
 
@@ -150,14 +192,12 @@ function M.open()
 
 	vim.cmd("Neotree filesystem reveal left")
 
-	vim.schedule(function()
-		tree_win = find_window("neo-tree")
+	tree_win = find_window("neo-tree")
 
-		if tree_win and source_win and api.nvim_win_is_valid(source_win) then
-			M.ensure(tree_win, source_win)
-			api.nvim_set_current_win(tree_win)
-		end
-	end)
+	if tree_win and source_win and api.nvim_win_is_valid(source_win) then
+		M.ensure(tree_win, source_win)
+		api.nvim_set_current_win(tree_win)
+	end
 end
 
 return M

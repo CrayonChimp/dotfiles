@@ -27,13 +27,7 @@ return {
 			group = vim.api.nvim_create_augroup("AerialFixedHeight", { clear = true }),
 			callback = function()
 				vim.schedule(function()
-					for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-						local buf = vim.api.nvim_win_get_buf(win)
-
-						if vim.bo[buf].filetype == "aerial" then
-							pcall(vim.api.nvim_win_set_height, win, 16)
-						end
-					end
+					require("config.file_explorer").resize_aerial()
 				end)
 			end,
 		})

@@ -5,14 +5,20 @@ import os
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import time
+import traceback
 import unicodedata
 import atexit
 import signal
 import threading
 from datetime import datetime
 
-KITTY = shutil.which("kitten") or os.path.expanduser("~/.local/kitty.app/bin/kitten")
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from theme_common import load_section
+
+KITTY = shutil.which("kitten") or os.path.expanduser("~/.local/opt/kitty/bin/kitten")
 
 # Nerd Font icons, encoded as Unicode escapes
 POP = "\uf32a"
@@ -35,30 +41,32 @@ CLOCK = "\uf43a"
 POWERLINE_RIGHT = "\ue0b4"
 POWERLINE_LEFT = "\ue0b6"
 
-COLORS = {
-    "pop": "#A3AED2",
-    "dir": "#C1CB91",
-    "git": "#394260",
-    "right": "#1D2230",
-    "text": "#40372D",
-    "white": "#E3E5E5",
-    "pop_fg": "#090C0C",
-    "cpu": "#A0A9CB",
-    "gpu": "#91AFC4",
-    "ram": "#C1CB91",
-    "battery": "#A8B99A",
-    "mouse": "#C58EAD",
-    "clock": "#D49A78",
-    "added": "#A8B99A",
-    "modified": "#C4A77A",
-    "deleted": "#C58E91",
-    "untracked": "#91AFC4",
-    "git_icon": "#D49A78",
-}
+COLORS = load_section("statusbar")
 
 previous_cpu = None
+gpu_cache = {"value": (None, None)}
+mouse_cache = {"text": "MOU:--"}
+active_window_cache = {"window": None}
 wake_event = threading.Event()
 git_cache = {}
+LOG_PATH = os.path.join(
+    os.path.expanduser("~/.local/state/kitty"),
+    "statusbar.log",
+)
+
+
+def log_exception():
+    try:
+        os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+
+        if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > 256 * 1024:
+            os.remove(LOG_PATH)
+
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(datetime.now().isoformat() + "\n")
+            f.write(traceback.format_exc() + "\n")
+    except OSError:
+        pass
 
 
 def rgb(color):
@@ -94,7 +102,7 @@ def display_width(text):
     return width
 
 
-def get_active_window():
+def query_active_window():
     socket = os.environ.get("KITTY_LISTEN_ON")
     own_window_id = os.environ.get("KITTY_WINDOW_ID")
 
@@ -148,6 +156,10 @@ def get_active_window():
 
     except (subprocess.SubprocessError, OSError, ValueError, KeyError):
         return None
+
+
+def get_active_window():
+    return active_window_cache["window"]
 
 
 def get_window_cwd(window):
@@ -258,7 +270,7 @@ def get_memory_usage():
         return None, None
 
 
-def get_gpu_status():
+def query_gpu_status():
     nvidia_smi = shutil.which("nvidia-smi")
 
     if not nvidia_smi:
@@ -286,6 +298,23 @@ def get_gpu_status():
 
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         return None, None
+
+
+def gpu_worker():
+    while True:
+        try:
+            value = query_gpu_status()
+            changed = value != gpu_cache["value"]
+            gpu_cache["value"] = value
+            if changed:
+                wake_event.set()
+        except Exception:
+            log_exception()
+        time.sleep(6)
+
+
+def get_gpu_status():
+    return gpu_cache["value"]
 
 
 def get_battery_status():
@@ -317,21 +346,7 @@ def get_battery_status():
     return None, False
 
 
-mouse_cache = {
-    "time": 0,
-    "text": "MOU:--",
-}
-
-
-def get_mouse_battery_status():
-    global mouse_cache
-
-    now = time.monotonic()
-
-    # 每 15 秒读取一次，避免频繁调用系统服务
-    if now - mouse_cache["time"] < 15:
-        return mouse_cache["text"]
-
+def probe_mouse_battery_status():
     label = "MOU:OFF"
 
     try:
@@ -345,7 +360,6 @@ def get_mouse_battery_status():
         )
 
         if "MX Master 3S" not in connected.stdout:
-            mouse_cache = {"time": now, "text": label}
             return label
 
         # 查找 UPower 中的 HID++ 电池设备
@@ -407,12 +421,23 @@ def get_mouse_battery_status():
     except (OSError, subprocess.SubprocessError):
         label = "MOU:--"
 
-    mouse_cache = {
-        "time": now,
-        "text": label,
-    }
-
     return label
+
+
+def mouse_battery_worker():
+    while True:
+        try:
+            text = probe_mouse_battery_status()
+            if text != mouse_cache["text"]:
+                mouse_cache["text"] = text
+                wake_event.set()
+        except Exception:
+            log_exception()
+        time.sleep(15)
+
+
+def get_mouse_battery_status():
+    return mouse_cache["text"]
 
 
 def get_git_status(cwd, window_id):
@@ -422,7 +447,7 @@ def get_git_status(cwd, window_id):
     now = time.monotonic()
     cached = git_cache.get(window_id)
 
-    if cached and cached["cwd"] == cwd and now - cached["time"] < 3:
+    if cached and cached["cwd"] == cwd and now - cached["time"] < 5:
         return cached["status"]
 
     try:
@@ -502,17 +527,43 @@ def get_git_status(cwd, window_id):
     return status
 
 
+def get_cached_git_status(cwd, window_id):
+    if not cwd:
+        return None
+
+    cached = git_cache.get(window_id)
+
+    if cached and cached["cwd"] == cwd:
+        return cached["status"]
+
+    return None
+
+
+def active_window_worker():
+    last_window_id = None
+
+    while True:
+        try:
+            window = query_active_window()
+            active_window_cache["window"] = window
+            window_id = window.get("id") if isinstance(window, dict) else None
+
+            if window_id != last_window_id:
+                last_window_id = window_id
+                wake_event.set()
+
+            if window:
+                cwd = get_window_cwd(window)
+                get_git_status(cwd, window_id)
+        except Exception:
+            log_exception()
+
+        time.sleep(1)
+
 
 def load_theme_colors():
-    try:
-        with open(os.path.expanduser('~/.config/kitty/themes/themes.json'), encoding='utf-8') as f:
-            data = json.load(f)
-        with open(os.path.expanduser('~/.local/state/kitty/theme-state.json'), encoding='utf-8') as f:
-            state = json.load(f)
-        name = state.get('resolved_theme', state.get('theme', 'Warm-Light'))
-        return data['themes'][name]['statusbar']
-    except (OSError, ValueError, KeyError, TypeError):
-        return COLORS
+    return load_section("statusbar")
+
 
 def build_status():
     global COLORS
@@ -526,13 +577,13 @@ def build_status():
     cwd = real_cwd
     home = os.path.expanduser("~")
 
-    if cwd.startswith(home):
+    if cwd == home or cwd.startswith(home + os.sep):
         cwd = "~" + cwd[len(home) :]
 
     if len(cwd) > 38:
         cwd = "..." + cwd[-35:]
 
-    git = get_git_status(real_cwd if window else None, window_id)
+    git = get_cached_git_status(real_cwd if window else None, window_id)
 
     left = [separator(COLORS["pop"], glyph=POWERLINE_LEFT)]
 
@@ -564,10 +615,10 @@ def build_status():
         left.append(paint(" " + git["branch"], COLORS["white"], COLORS["git"]))
 
         if git["ahead"] > 0:
-            left.append(paint(" ▲" + str(git["ahead"]), "#8FAF83", COLORS["git"]))
+            left.append(paint(" ▲" + str(git["ahead"]), COLORS["ahead"], COLORS["git"]))
 
         if git["behind"] > 0:
-            left.append(paint(" ▼" + str(git["behind"]), "#C77F7D", COLORS["git"]))
+            left.append(paint(" ▼" + str(git["behind"]), COLORS["behind"], COLORS["git"]))
 
         for icon, key in (
             (MODIFIED, "modified"),
@@ -705,24 +756,35 @@ def wake_statusbar(signum, frame):
     wake_event.set()
 
 
+def default_runtime_dir():
+    xdg = os.environ.get("XDG_RUNTIME_DIR")
+    if xdg:
+        return xdg
+
+    run_user = f"/run/user/{os.getuid()}"
+    if os.path.isdir(run_user):
+        return run_user
+
+    return tempfile.gettempdir()
+
+
 def main():
-    runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
-    pid_file = (
-        os.path.join(runtime_dir, "kitty-statusbar.pid")
-        if runtime_dir else None
+    runtime_dir = default_runtime_dir()
+    pid_file = os.path.join(
+        runtime_dir, f"kitty-statusbar-{os.getpid()}.pid"
     )
 
-    if pid_file:
+    try:
         with open(pid_file, "w", encoding="ascii") as f:
             f.write(str(os.getpid()))
+    except OSError:
+        pid_file = None
 
     def cleanup_pid_file():
         if not pid_file:
             return
         try:
-            with open(pid_file, encoding="ascii") as f:
-                if f.read().strip() == str(os.getpid()):
-                    os.remove(pid_file)
+            os.remove(pid_file)
         except OSError:
             pass
 
@@ -737,6 +799,13 @@ def main():
     signal.signal(signal.SIGUSR1, wake_statusbar)
     signal.signal(signal.SIGWINCH, wake_statusbar)
 
+    for target, name in (
+        (mouse_battery_worker, "mouse-battery"),
+        (gpu_worker, "gpu"),
+        (active_window_worker, "active-window"),
+    ):
+        threading.Thread(target=target, name=name, daemon=True).start()
+
     while True:
         wake_event.clear()
 
@@ -747,7 +816,7 @@ def main():
                 flush=True,
             )
         except Exception:
-            pass
+            log_exception()
 
         wake_event.wait(3)
 

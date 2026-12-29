@@ -74,6 +74,18 @@ local warm_palette = {
     flash_current_bg = "#80664D",
     flash_label_bg = "#647D8A",
     flash_prompt = "#647D8A",
+
+    indent_line = "#D8D1BF",
+    indent_scope = "#647D5B",
+
+    mode_normal = "#A65E3F",
+    mode_insert = "#315C36",
+    mode_visual = "#8C6847",
+    mode_replace = "#A33D32",
+    mode_command = "#75685A",
+    status_bg = "#D9D1BE",
+    status_fg = "#65594C",
+    inactive_bg = "#E4DDC9",
 }
 
 local function make_palette(theme)
@@ -130,8 +142,23 @@ local function make_palette(theme)
         flash_current_bg = c.color4,
         flash_label_bg = c.color6,
         flash_prompt = c.color6,
+
+        indent_line = blend(c.color8, bg, 0.45),
+        indent_scope = c.color2,
+
+        mode_normal = c.color6,
+        mode_insert = c.color2,
+        mode_visual = c.color5,
+        mode_replace = c.color1,
+        mode_command = c.color3,
+        status_bg = c.color0,
+        status_fg = fg,
+        inactive_bg = bg,
     }
 end
+
+local active_theme = "Warm-Light"
+local active_palette = nil
 
 local function current_theme()
     local state = read_json(vim.fn.expand("~/.local/state/kitty/theme-state.json"))
@@ -445,8 +472,24 @@ local function apply_highlights(palette)
 end
 
 
+function M.get_theme()
+    return active_theme
+end
+
+function M.get_palette()
+    if not active_palette then
+        M.reload()
+    end
+
+    return active_palette
+end
+
 function M.reload()
     local theme = current_theme()
+    local palette = make_palette(theme)
+
+    active_theme = theme
+    active_palette = palette
 
     vim.opt.background = theme == "Nord" and "dark" or "light"
 
@@ -457,7 +500,7 @@ function M.reload()
         vim.g.kitty_theme_default_initialized = true
     end
 
-    apply_highlights(make_palette(theme))
+    apply_highlights(palette)
 
     -- 恢复 Dashboard 的 ANSI RGB 高亮
     if package.loaded["config.welcome"] then
@@ -474,6 +517,11 @@ function M.reload()
         lualine.setup(config)
         lualine.refresh()
     end
+
+    vim.api.nvim_exec_autocmds("User", {
+        pattern = "KittyThemeReload",
+        modeline = false,
+    })
 end
 
 M.reload()

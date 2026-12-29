@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 H = Path.home()
@@ -13,11 +16,27 @@ CONFIG = H / ".config/kitty/themes/themes.json"
 STATE_DIR = H / ".local/state/kitty"
 STATE = STATE_DIR / "theme-state.json"
 CONF = STATE_DIR / "current-theme.conf"
+FZF_OPTS = STATE_DIR / "fzf-opts"
+RUNTIME_DIR = Path(
+    os.environ.get("XDG_RUNTIME_DIR")
+    or (
+        f"/run/user/{os.getuid()}"
+        if os.path.isdir(f"/run/user/{os.getuid()}")
+        else tempfile.gettempdir()
+    )
+)
 KITTY = shutil.which("kitten") or str(H / ".local/opt/kitty/bin/kitten")
+BTOP_THEMES = {
+    "Nord": "nord.theme",
+    "Warm-Light": "paper.theme",
+}
 
 
 def data():
-    return json.loads(CONFIG.read_text(encoding="utf-8"))
+    try:
+        return json.loads(CONFIG.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Unable to read theme data {CONFIG}: {exc}")
 
 
 def state():
@@ -60,22 +79,28 @@ def detect():
     return "light"
 
 
+def sync_btop(theme):
+    theme_file = BTOP_THEMES.get(theme)
+    if not theme_file:
+        return True
 
-def sync_btop():
     themes_dir = H / ".config/btop/themes"
-    themes_dir.mkdir(parents=True, exist_ok=True)
+    source = Path("/usr/share/btop/themes") / theme_file
+    if not source.is_file():
+        return False
 
-    theme = Path("/usr/share/btop/themes") / (
-        "nord.theme" if detect() == "dark" else "paper.theme"
-    )
-    if not theme.is_file():
-        raise SystemExit("btop theme not found: " + str(theme))
+    try:
+        themes_dir.mkdir(parents=True, exist_ok=True)
+        link = themes_dir / "current.theme"
+        temporary = themes_dir / ".current.theme.tmp"
+        temporary.unlink(missing_ok=True)
+        temporary.symlink_to(source)
+        temporary.replace(link)
+    except OSError:
+        return False
 
-    link = themes_dir / "current.theme"
-    temporary = themes_dir / ".current.theme.tmp"
-    temporary.unlink(missing_ok=True)
-    temporary.symlink_to(theme)
-    temporary.replace(link)
+    return True
+
 
 def resolve(d, s):
     if s.get("mode") == "system":
@@ -99,6 +124,27 @@ def write_conf(d, name):
     p.replace(CONF)
 
 
+def fzf_options(d, name):
+    f = d["themes"][name]["fzf"]
+    return [
+        "--color=fg:%s,bg:%s,hl:%s" % (f["fg"], f["bg"], f["hl"]),
+        "--color=fg+:%s,bg+:%s,hl+:%s" % (f["fg_plus"], f["bg_plus"], f["hl_plus"]),
+        "--color=prompt:%s,pointer:%s,marker:%s" % (f["prompt"], f["pointer"], f["marker"]),
+        "--color=spinner:%s,header:%s" % (f["spinner"], f["header"]),
+        "--height=60%",
+        "--layout=reverse",
+        "--border=rounded",
+        "--info=inline",
+    ]
+
+
+def write_fzf_opts(d, name):
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    p = FZF_OPTS.with_suffix(".tmp")
+    p.write_text("\n".join(fzf_options(d, name)) + "\n", encoding="utf-8")
+    p.replace(FZF_OPTS)
+
+
 def kitty_sockets():
     found = set()
 
@@ -106,21 +152,28 @@ def kitty_sockets():
     if env_socket:
         found.add(env_socket)
 
-    for path in Path("/tmp").glob("kitty-*"):
-        if path.exists():
+    for directory in (RUNTIME_DIR, Path("/tmp")):
+        if not directory.is_dir():
+            continue
+        for path in directory.glob("kitty-*"):
+            if not re.fullmatch(r"kitty-\d+", path.name):
+                continue
+            try:
+                if not stat.S_ISSOCK(path.stat().st_mode):
+                    continue
+            except OSError:
+                continue
             found.add("unix:" + str(path))
 
     return sorted(found)
 
 
 def notify_nvim():
-    nvim = shutil.which("nvim")
-    if not nvim:
+    nvim = shutil.which("nvim") or str(H / ".local/bin/nvim")
+    if not Path(nvim).is_file():
         return
 
-    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
-
-    for socket in runtime.glob("kitty-nvim-*.sock"):
+    for socket in RUNTIME_DIR.glob("kitty-nvim-*.sock"):
         try:
             subprocess.run(
                 [
@@ -129,22 +182,28 @@ def notify_nvim():
                     "--remote-send", "<Cmd>KittyThemeReload<CR>",
                 ],
                 capture_output=True,
-                timeout=3,
+                timeout=2,
             )
         except (OSError, subprocess.SubprocessError):
             pass
 
 
 def notify_statusbar():
-    script = str(H / ".config/kitty/statusbar.py")
+    for entry in RUNTIME_DIR.glob("kitty-statusbar-*.pid"):
+        match = re.fullmatch(r"kitty-statusbar-(\d+)\.pid", entry.name)
+        if not match:
+            continue
 
-    for entry in Path("/proc").glob("[0-9]*/cmdline"):
+        pid = int(match.group(1))
+
         try:
-            args = entry.read_bytes().rstrip(b"\0").split(b"\0")
-            if args and args[-1].decode() == script:
-                os.kill(int(entry.parent.name), signal.SIGUSR1)
-        except (OSError, UnicodeDecodeError, ValueError):
-            pass
+            cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+            if b"statusbar" not in cmdline:
+                entry.unlink(missing_ok=True)
+                continue
+            os.kill(pid, signal.SIGUSR1)
+        except OSError:
+            entry.unlink(missing_ok=True)
 
 
 def apply():
@@ -176,40 +235,49 @@ def active():
     s = state()
     name = resolve(d, s)
 
-    if s.get("resolved_theme") != name or not CONF.exists():
-        write_conf(d, name)
+    write_conf(d, name)
+    write_fzf_opts(d, name)
+
+    if s.get("resolved_theme") != name:
         s["resolved_theme"] = name
         save(s)
 
     return d, s, name
 
 
-def fzf():
-    d, s, name = active()
-    apply()
-    f = d["themes"][name]["fzf"]
+def apply_selection(d, s, name):
+    s["resolved_theme"] = name
+    write_conf(d, name)
+    write_fzf_opts(d, name)
+    save(s)
 
-    opts = [
-        "--color=fg:%s,bg:%s,hl:%s" % (f["fg"], f["bg"], f["hl"]),
-        "--color=fg+:%s,bg+:%s,hl+:%s" % (f["fg_plus"], f["bg_plus"], f["hl_plus"]),
-        "--color=prompt:%s,pointer:%s,marker:%s" % (f["prompt"], f["pointer"], f["marker"]),
-        "--color=spinner:%s,header:%s" % (f["spinner"], f["header"]),
-        "--height=60%", "--layout=reverse", "--border=rounded", "--info=inline",
-    ]
-    print("export FZF_DEFAULT_OPTS=" + shlex.quote("\n".join(opts)))
+    ok = apply()
+    btop_ok = sync_btop(name)
+
+    return ok, btop_ok
+
+
+def fzf():
+    active()
+    print("unset FZF_DEFAULT_OPTS")
+    print("export FZF_DEFAULT_OPTS_FILE=" + shlex.quote(str(FZF_OPTS)))
 
 
 def main():
     args = sys.argv[1:]
-    d = data()
 
     if not args or args[0] in ("help", "-h", "--help"):
-        print("kitty-theme list | current | set NAME | set system | sync")
+        print("kitty-theme list | current | set NAME | set system | sync | prepare")
         return
 
     if args[0] == "fzf-env":
         fzf()
         return
+
+    if args[0] not in ("list", "current", "set", "sync", "prepare"):
+        raise SystemExit("Unknown command: " + args[0])
+
+    d = data()
 
     if args[0] == "list":
         _, _, name = active()
@@ -222,6 +290,13 @@ def main():
         print("%s (mode=%s)" % (name, s.get("mode", "manual")))
         return
 
+    if args[0] == "prepare":
+        _, _, name = active()
+        sync_btop(name)
+        if "--quiet" not in args:
+            print("Current theme: " + name)
+        return
+
     if args[0] == "set":
         if len(args) != 2:
             raise SystemExit("Use: kitty-theme set NAME|system")
@@ -230,12 +305,10 @@ def main():
             s = state()
             s["mode"] = "system"
             name = resolve(d, s)
-            s["resolved_theme"] = name
-            write_conf(d, name)
-            save(s)
-            ok = apply()
+            ok, btop_ok = apply_selection(d, s, name)
             print("System mode -> " + name +
-                  ("" if ok else " (saved; no active Kitty socket)"))
+                  ("" if ok else " (saved; no active Kitty socket)") +
+                  ("" if btop_ok else " (btop theme missing)"))
             return
 
         name = args[1]
@@ -247,17 +320,16 @@ def main():
             "mode": "manual",
             "resolved_theme": name,
         }
-        write_conf(d, name)
-        save(s)
-        ok = apply()
+        ok, btop_ok = apply_selection(d, s, name)
         print("Selected " + name +
-              ("" if ok else " (saved; no active Kitty socket)"))
+              ("" if ok else " (saved; no active Kitty socket)") +
+              ("" if btop_ok else " (btop theme missing)"))
         return
 
     if args[0] == "sync":
         _, _, name = active()
-        sync_btop()
         ok = apply()
+        sync_btop(name)
         if "--quiet" not in args:
             print("Current theme: " + name +
                   ("" if ok else " (saved; no active Kitty socket)"))

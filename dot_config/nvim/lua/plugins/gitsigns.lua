@@ -20,23 +20,25 @@ return {
 		require("gitsigns").setup(opts)
 
 		local function set_git_highlights()
+			local palette = require("config.colors").get_palette()
+
 			vim.api.nvim_set_hl(0, "GitSignsAdd", {
-				fg = "#347A43",
+				fg = palette.git_added,
 			})
 			vim.api.nvim_set_hl(0, "GitSignsChange", {
-				fg = "#B07824",
+				fg = palette.git_modified,
 			})
 			vim.api.nvim_set_hl(0, "GitSignsDelete", {
-				fg = "#B04438",
+				fg = palette.git_deleted,
 			})
 			vim.api.nvim_set_hl(0, "GitSignsTopdelete", {
-				fg = "#B04438",
+				fg = palette.git_deleted,
 			})
 			vim.api.nvim_set_hl(0, "GitSignsChangedelete", {
-				fg = "#A65E3F",
+				fg = palette.accent,
 			})
 			vim.api.nvim_set_hl(0, "GitSignsUntracked", {
-				fg = "#8C6847",
+				fg = palette.git_untracked,
 			})
 		end
 
@@ -44,6 +46,12 @@ return {
 
 		vim.api.nvim_create_autocmd("ColorScheme", {
 			group = group,
+			callback = set_git_highlights,
+		})
+
+		vim.api.nvim_create_autocmd("User", {
+			group = group,
+			pattern = "KittyThemeReload",
 			callback = set_git_highlights,
 		})
 

@@ -57,7 +57,9 @@
         "modified": "#C4A77A",
         "deleted": "#C58E91",
         "untracked": "#91AFC4",
-        "git_icon": "#D49A78"
+        "git_icon": "#D49A78",
+        "ahead": "#8FAF83",
+        "behind": "#C77F7D"
       },
       "tab_bar": {
         "palettes": [
@@ -124,22 +126,24 @@
       "statusbar": {
         "pop": "#B48EAD",
         "dir": "#88C0D0",
-        "git": "#4C566A",
-        "right": "#1D2230",
+        "git": "#434C5E",
+        "right": "#2E3440",
         "text": "#2E3440",
-        "white": "#D8DEE9",
+        "white": "#ECEFF4",
         "pop_fg": "#2E3440",
-        "cpu": "#A0A9CB",
-        "gpu": "#91AFC4",
-        "ram": "#C1CB91",
-        "battery": "#A8B99A",
-        "mouse": "#C58EAD",
-        "clock": "#D49A78",
+        "cpu": "#88C0D0",
+        "gpu": "#81A1C1",
+        "ram": "#A3BE8C",
+        "battery": "#8FBCBB",
+        "mouse": "#B48EAD",
+        "clock": "#D08770",
         "added": "#A3BE8C",
         "modified": "#EBCB8B",
         "deleted": "#BF616A",
         "untracked": "#81A1C1",
-        "git_icon": "#B48EAD"
+        "git_icon": "#B48EAD",
+        "ahead": "#A3BE8C",
+        "behind": "#BF616A"
       },
       "tab_bar": {
         "palettes": [

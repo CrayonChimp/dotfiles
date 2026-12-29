@@ -1,13 +1,21 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 
 import os
+import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
-KITTY = "/home/crayonchimp/.local/opt/kitty/bin/kitty"
-SESSION = "/home/crayonchimp/.config/kitty/statusbar.session"
+HOME = Path.home()
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "kitty"
+SESSION = CONFIG_DIR / "statusbar.session"
+KITTY = shutil.which("kitty") or str(HOME / ".local/opt/kitty/bin/kitty")
+THEME_TOOL = shutil.which("kitty-theme") or str(HOME / ".local/bin/kitty-theme")
+
+FASTFETCH_LINE = re.compile(r"^launch\b.*\bKITTY_SI_RUN_COMMAND_AT_STARTUP=fastfetch\b")
 
 args = sys.argv[1:]
 
@@ -25,12 +33,26 @@ with open(SESSION, encoding="utf-8") as session_file:
 if program_args:
     lines = session_content.splitlines()
     for index, line in enumerate(lines):
-        if line.strip() == "launch --env KITTY_SI_RUN_COMMAND_AT_STARTUP=fastfetch":
+        if FASTFETCH_LINE.search(line):
             lines[index] = "launch " + shlex.join(program_args)
             break
     else:
-        raise RuntimeError("Fastfetch launch command not found in statusbar.session")
+        raise RuntimeError(
+            "Fastfetch launch command not found in " + str(SESSION)
+        )
     session_content = "\n".join(lines) + "\n"
+
+if os.access(THEME_TOOL, os.X_OK):
+    try:
+        subprocess.run(
+            [THEME_TOOL, "prepare", "--quiet"],
+            timeout=3,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 fd, session_path = tempfile.mkstemp(prefix="kitty-session-", suffix=".conf")
 

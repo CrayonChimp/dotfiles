@@ -1,3 +1,31 @@
+local parsers = {
+	"lua",
+	"json",
+	"bash",
+	"gdscript",
+	"gdshader",
+	"godot_resource",
+	"python",
+	"markdown",
+	"markdown_inline",
+	"yaml",
+	"javascript",
+	"typescript",
+	"css",
+	"html",
+	"c",
+	"cpp",
+	"rust",
+}
+
+local supported = {
+	sh = true,
+}
+
+for _, parser in ipairs(parsers) do
+	supported[parser] = true
+end
+
 return {
 	"nvim-treesitter/nvim-treesitter",
 	branch = "main",
@@ -5,49 +33,27 @@ return {
 	build = ":TSUpdate",
 
 	config = function()
-		require("nvim-treesitter").setup()
+		local treesitter = require("nvim-treesitter")
 
-		require("nvim-treesitter").install({
-			"lua",
-			"json",
-			"bash",
-			"gdscript",
-			"gdshader",
-			"godot_resource",
-			"python",
-			"markdown",
-			"markdown_inline",
-			"yaml",
-			"javascript",
-			"typescript",
-			"css",
-			"html",
-			"c",
-			"cpp",
-			"rust",
-		})
+		treesitter.setup()
 
-		local supported = {
-			lua = true,
-			json = true,
-			bash = true,
-			sh = true,
-			gdscript = true,
-			gdshader = true,
-			godot_resource = true,
-			python = true,
-			markdown = true,
-			yaml = true,
-			javascript = true,
-			typescript = true,
-			css = true,
-			html = true,
-			c = true,
-			cpp = true,
-			rust = true,
-		}
+		local installed = {}
+		for _, parser in ipairs(treesitter.get_installed("parsers")) do
+			installed[parser] = true
+		end
+
+		local missing = vim.tbl_filter(function(parser)
+			return not installed[parser]
+		end, parsers)
+
+		if #missing > 0 then
+			vim.schedule(function()
+				treesitter.install(missing)
+			end)
+		end
 
 		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true }),
 			callback = function(args)
 				if supported[args.match] then
 					vim.treesitter.start(args.buf)
