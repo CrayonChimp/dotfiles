@@ -1,8 +1,8 @@
 [Desktop Entry]
 Name=Neovim
 Comment=Edit text files with Neovim
-Exec=/home/crayonchimp/.local/bin/kitty-session-launcher --single-instance=no -- /home/crayonchimp/.local/bin/nvim %F
-Icon=/home/crayonchimp/.local/share/icons/neovim.svg
+Exec={{ .chezmoi.homeDir }}/.local/bin/kitty-session-launcher --single-instance=no -- {{ .chezmoi.homeDir }}/.local/bin/nvim %F
+Icon={{ .chezmoi.homeDir }}/.local/share/icons/neovim.svg
 Terminal=false
 Type=Application
 Categories=Utility;TextEditor;

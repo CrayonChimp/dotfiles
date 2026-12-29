@@ -3,10 +3,10 @@ Version=1.0
 Type=Application
 Name=Godot Engine
 Comment=Godot Game Engine
-#Exec=/home/crayonchimp/.local/opt/godot/Godot
+#Exec={{ .chezmoi.homeDir }}/.local/opt/godot/Godot
 # 编辑器/项目管理器固定走 Intel 核显 OpenGL（省电、不唤醒独显）；F5 运行的项目不继承此参数，仍用项目默认的 NVIDIA Vulkan。
-Exec=/usr/bin/systemd-run --user --scope -- /home/crayonchimp/.local/opt/godot/Godot --rendering-driver opengl3
-Icon=/home/crayonchimp/.local/opt/godot/godot-icon.svg
+Exec=/usr/bin/systemd-run --user --scope -- {{ .chezmoi.homeDir }}/.local/opt/godot/Godot --rendering-driver opengl3
+Icon={{ .chezmoi.homeDir }}/.local/opt/godot/godot-icon.svg
 Terminal=false
 Categories=Development;IDE;Graphics;
 StartupNotify=false

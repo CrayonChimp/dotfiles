@@ -189,11 +189,11 @@ export VISUAL="nvim"
 PROMPT_EOL_MARK=''
 
 # opencode
-export PATH=/home/crayonchimp/.opencode/bin:$PATH
+export PATH="$HOME/.opencode/bin:$PATH"
 oc() { command opencode -c "$@"; }
 
 alias lg="lazygit"
 
 
 # Added by Antigravity CLI installer
-export PATH="/home/crayonchimp/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"

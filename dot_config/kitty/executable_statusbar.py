@@ -94,6 +94,9 @@ def display_width(text):
 
     width = 0
     for char in text:
+        if unicodedata.combining(char):
+            continue
+
         if unicodedata.east_asian_width(char) in ("F", "W"):
             width += 2
         else:

@@ -5,6 +5,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 APT_LIST="$SCRIPT_DIR/apt-packages.txt"
 PYTHON_LIST="$SCRIPT_DIR/python-packages.txt"
+PACKAGE_LIST="$SCRIPT_DIR/packages.txt"
 OPT_DIR="$HOME/.local/opt"
 
 export PATH="$HOME/.local/bin:$PATH"
@@ -580,6 +581,64 @@ for asset in data["assets"]:
 	WORK_DIR=""
 }
 
+
+install_managed_packages() {
+	[[ -f "$PACKAGE_LIST" ]] ||
+		die "Missing $PACKAGE_LIST"
+
+	log "Installing managed packages from packages.txt"
+
+	awk -F '\t' '
+		/^[[:space:]]*(#|$)/ { next }
+		NF != 5 {
+			printf "Invalid packages.txt format at line %d: expected 5 columns, got %d\n", NR, NF > "/dev/stderr"
+			failed = 1
+			next
+		}
+		{
+			for (i = 1; i <= 5; i++) {
+				if ($i == "") {
+					printf "Empty field in packages.txt at line %d, column %d\n", NR, i > "/dev/stderr"
+					failed = 1
+				}
+			}
+		}
+		END { exit failed }
+	' "$PACKAGE_LIST" ||
+		die "Invalid packages.txt"
+
+	local name version method package_source location
+
+	while IFS=$'\t' read -r name version method package_source location ||
+		[[ -n "$name$version$method$package_source$location" ]]; do
+		[[ "$name" =~ ^[[:space:]]*(#|$) ]] && continue
+
+		case "$method" in
+		bootstrap)
+			log "Skipping bootstrap package: $name"
+			continue
+			;;
+		github-release | official-installer | appimage)
+			;;
+		*)
+			die "Unsupported installation method for $name: $method"
+			;;
+		esac
+
+		case "$name" in
+		fzf) install_fzf ;;
+		neovim) install_neovim ;;
+		eza) install_eza ;;
+		dprint) install_dprint ;;
+		deja) install_deja ;;
+		tree-sitter) install_tree_sitter ;;
+		kitty) install_kitty ;;
+		imagemagick) install_imagemagick ;;
+		*) die "No installer defined for package: $name" ;;
+		esac
+	done < "$PACKAGE_LIST"
+}
+
 usage() {
 	cat <<'EOF'
 Usage: bash install.sh [OPTION]
@@ -644,6 +703,8 @@ main() {
 		;;
 	--all)
 		check_base
+		[[ -f "$PACKAGE_LIST" ]] ||
+			die "Missing $PACKAGE_LIST"
 
 		install_apt
 
@@ -656,14 +717,7 @@ main() {
 
 		install_python
 
-		install_fzf
-		install_neovim
-		install_eza
-		install_dprint
-		install_deja
-		install_tree_sitter
-		install_kitty
-		install_imagemagick
+		install_managed_packages
 
 		log "Full installation completed"
 		;;

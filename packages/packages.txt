@@ -1,6 +1,6 @@
 # name	version	method	source	location
 # Versions are informational; install the latest stable release.
-fzf	0.74.5	git-clone	https://github.com/junegunn/fzf	~/.local/opt/fzf
+fzf	0.74.5	github-release	https://github.com/junegunn/fzf	~/.local/opt/fzf
 neovim	0.12.6	github-release	https://github.com/neovim/neovim	~/.local/opt/neovim
 eza	0.23.5	github-release	https://github.com/eza-community/eza	~/.local/opt/eza/eza
 dprint	0.64.3	github-release	https://github.com/dprint/dprint	~/.local/opt/dprint/dprint
