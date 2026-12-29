@@ -5,15 +5,15 @@
   "themes": {
     "Warm-Light": {
       "kitty": {
-        "background": "#EBE5D2",
+        "background": "#F2EEDE",
         "foreground": "#40372D",
         "selection_background": "#B7C99B",
         "selection_foreground": "#40372D",
         "cursor": "#A58C70",
-        "cursor_text_color": "#EBE5D2",
+        "cursor_text_color": "#F2EEDE",
         "active_border_color": "#665D50",
         "inactive_border_color": "#B7C99B",
-        "tab_bar_background": "#EBE5D2",
+        "tab_bar_background": "#F2EEDE",
         "color0": "#786044",
         "color1": "#C65B50",
         "color2": "#829C3A",
@@ -73,7 +73,7 @@
       },
       "fzf": {
         "fg": "#51483D",
-        "bg": "#EBE5D2",
+        "bg": "#F2EEDE",
         "hl": "#718B62",
         "fg_plus": "#40372D",
         "bg_plus": "#DCD5C2",

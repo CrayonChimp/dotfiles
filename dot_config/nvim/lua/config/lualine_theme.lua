@@ -14,26 +14,26 @@ end
 
 local warm = {
     normal = {
-        a = { fg = "#EBE5D2", bg = "#A65E3F", gui = "bold" },
+        a = { fg = "#F2EEDE", bg = "#A65E3F", gui = "bold" },
         b = { fg = "#40372D", bg = "#D9D1BE" },
-        c = { fg = "#65594C", bg = "#EBE5D2" },
+        c = { fg = "#65594C", bg = "#F2EEDE" },
     },
     insert = {
-        a = { fg = "#EBE5D2", bg = "#315C36", gui = "bold" },
+        a = { fg = "#F2EEDE", bg = "#315C36", gui = "bold" },
     },
     visual = {
-        a = { fg = "#EBE5D2", bg = "#8C6847", gui = "bold" },
+        a = { fg = "#F2EEDE", bg = "#8C6847", gui = "bold" },
     },
     replace = {
-        a = { fg = "#EBE5D2", bg = "#A33D32", gui = "bold" },
+        a = { fg = "#F2EEDE", bg = "#A33D32", gui = "bold" },
     },
     command = {
-        a = { fg = "#EBE5D2", bg = "#75685A", gui = "bold" },
+        a = { fg = "#F2EEDE", bg = "#75685A", gui = "bold" },
     },
     inactive = {
         a = { fg = "#9A8E7D", bg = "#E4DDC9" },
         b = { fg = "#9A8E7D", bg = "#E4DDC9" },
-        c = { fg = "#9A8E7D", bg = "#EBE5D2" },
+        c = { fg = "#9A8E7D", bg = "#F2EEDE" },
     },
 }
 

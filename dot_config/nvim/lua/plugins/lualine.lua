@@ -65,7 +65,7 @@ return {
 							S = "#8C6847",
 							t = "#52758A",
 						}
-						return { fg = "#EBE5D2", bg = colors[mode] or colors.n, gui = "bold" }
+						return { fg = "#F2EEDE", bg = colors[mode] or colors.n, gui = "bold" }
 					end,
 				},
 			},

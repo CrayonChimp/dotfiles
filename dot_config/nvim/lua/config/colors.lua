@@ -36,7 +36,7 @@ end
 
 -- Warm-Light：完整保留原始配色。
 local warm_palette = {
-    bg = "#EBE5D2",
+    bg = "#F2EEDE",
     bg_float = "#E4DDC9",
     bg_visual = "#C9C1AD",
     bg_search = "#D9B878",
