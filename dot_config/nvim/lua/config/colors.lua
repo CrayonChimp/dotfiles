@@ -34,6 +34,14 @@ local function blend(a, b, ratio)
     return string.format("#%02X%02X%02X", result[1], result[2], result[3])
 end
 
+-- Shift blue channel by ±1 so Kitty's renderer does not treat the cell bg
+-- as equal to default_bg (which lets z < INT32_MIN/2 images show through).
+local function nudge_bg(hex)
+    local b = tonumber(hex:sub(6, 7), 16)
+    b = b < 255 and (b + 1) or (b - 1)
+    return string.format("%s%02X", hex:sub(1, 5), b)
+end
+
 -- Warm-Light：完整保留原始配色。
 local warm_palette = {
     bg = "#F2EEDE",
@@ -174,12 +182,14 @@ local function current_theme()
 end
 
 local function apply_highlights(palette)
+    local float_bg = nudge_bg(palette.bg)
+
     local highlights = {
     	-- Editor
-    	Normal = { fg = palette.fg, bg = palette.bg },
-    	NormalFloat = { fg = palette.fg, bg = palette.bg },
-    	SignColumn = { fg = palette.border_muted, bg = palette.bg },
-    	LineNr = { fg = palette.fg_line, bg = palette.bg },
+    	Normal = { fg = palette.fg, bg = "NONE" },
+    	NormalFloat = { fg = palette.fg, bg = float_bg },
+    	SignColumn = { fg = palette.border_muted, bg = "NONE" },
+    	LineNr = { fg = palette.fg_line, bg = "NONE" },
     	CursorLine = { bg = palette.bg_cursorline },
     	CursorLineNr = {
     		fg = palette.accent,
@@ -188,7 +198,7 @@ local function apply_highlights(palette)
     	},
     	Visual = { bg = palette.bg_visual },
     	Search = { fg = palette.fg, bg = palette.bg_search },
-    	Pmenu = { fg = palette.fg, bg = palette.bg },
+    	Pmenu = { fg = palette.fg, bg = float_bg },
     	PmenuSel = {
     		fg = palette.fg,
     		bg = palette.bg_visual,
@@ -200,7 +210,7 @@ local function apply_highlights(palette)
     	StatusLine = { fg = palette.fg, bg = palette.bg_float },
     	StatusLineNC = { fg = palette.fg_muted, bg = palette.bg },
     	Folded = { fg = palette.fg_muted, bg = palette.bg_float },
-    	FoldColumn = { fg = palette.fg_muted, bg = palette.bg },
+    	FoldColumn = { fg = palette.fg_muted, bg = "NONE" },
 
     	-- Cursor
     	MatchParen = {
@@ -267,35 +277,35 @@ local function apply_highlights(palette)
     	-- Telescope
     	TelescopeNormal = {
     		fg = palette.fg,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopeBorder = {
     		fg = palette.fg_line,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopePromptNormal = {
     		fg = palette.fg,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopePromptBorder = {
     		fg = palette.fg_line,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopeResultsNormal = {
     		fg = palette.fg,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopeResultsBorder = {
     		fg = palette.fg_line,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopePreviewNormal = {
     		fg = palette.fg,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopePreviewBorder = {
     		fg = palette.fg_line,
-    		bg = palette.bg,
+    		bg = float_bg,
     	},
     	TelescopePromptTitle = {
     		fg = palette.bg,
@@ -367,13 +377,13 @@ local function apply_highlights(palette)
     -- Popup menu borders
     vim.api.nvim_set_hl(0, "PmenuBorder", {
     	fg = palette.fg_line,
-    	bg = palette.bg,
+    	bg = float_bg,
     })
 
     -- Blink completion documentation
     vim.api.nvim_set_hl(0, "BlinkCmpDoc", {
     	fg = palette.fg,
-    	bg = palette.bg,
+    	bg = float_bg,
     })
 
     vim.api.nvim_set_hl(0, "NeoTreeFloatTitle", {
@@ -389,23 +399,23 @@ local function apply_highlights(palette)
 
     vim.api.nvim_set_hl(0, "FloatBorder", {
     	fg = palette.border_muted,
-    	bg = palette.bg,
+    	bg = float_bg,
     })
 
     -- Noice
     vim.api.nvim_set_hl(0, "NoiceCmdlinePopup", {
     	fg = palette.fg,
-    	bg = palette.bg,
+    	bg = float_bg,
     })
 
     vim.api.nvim_set_hl(0, "NoiceCmdlinePopupBorder", {
     	fg = palette.bg_visual,
-    	bg = palette.bg,
+    	bg = float_bg,
     })
 
     vim.api.nvim_set_hl(0, "NoiceCmdlinePopupTitle", {
     	fg = palette.fg_muted,
-    	bg = palette.bg,
+    	bg = float_bg,
     	bold = true,
     })
 
@@ -435,7 +445,7 @@ local function apply_highlights(palette)
 
     -- nvim-notify
     vim.api.nvim_set_hl(0, "NotifyBackground", {
-    	bg = palette.bg,
+    	bg = float_bg,
     })
 
     local notify_levels = {
@@ -449,23 +459,23 @@ local function apply_highlights(palette)
     for level, color in pairs(notify_levels) do
     	vim.api.nvim_set_hl(0, "Notify" .. level .. "Border", {
     		fg = palette.fg_line,
-    		bg = palette.bg,
+    		bg = float_bg,
     	})
 
     	vim.api.nvim_set_hl(0, "Notify" .. level .. "Icon", {
     		fg = color,
-    		bg = palette.bg,
+    		bg = float_bg,
     	})
 
     	vim.api.nvim_set_hl(0, "Notify" .. level .. "Title", {
     		fg = color,
-    		bg = palette.bg,
+    		bg = float_bg,
     		bold = true,
     	})
 
     	vim.api.nvim_set_hl(0, "Notify" .. level .. "Body", {
     		fg = palette.fg,
-    		bg = palette.bg,
+    		bg = float_bg,
     	})
     end
 end

@@ -108,6 +108,16 @@ return {
 				["h"] = function() end,
 				["l"] = function() end,
 				["Z"] = "expand_all_nodes",
+				["<esc>"] = function(state)
+					if state.current_position == "float" then
+						require("neo-tree.ui.renderer").close_all_floating_windows()
+						return
+					end
+					local preview = require("neo-tree.sources.common.preview")
+					if preview.is_active() then
+						preview.hide()
+					end
+				end,
 			},
 		},
 
@@ -135,6 +145,23 @@ return {
 			"filesystem",
 			"buffers",
 			"git_status",
+		},
+
+		event_handlers = {
+			{
+				event = "neo_tree_window_after_open",
+				handler = function(args)
+					if args.position ~= "float" then
+						return
+					end
+					vim.schedule(function()
+						if args.winid and vim.api.nvim_win_is_valid(args.winid) then
+							vim.wo[args.winid].winhighlight =
+								"Normal:NeoTreeFloatNormal,NormalNC:NeoTreeFloatNormal,SignColumn:NeoTreeFloatNormal,CursorLine:NeoTreeCursorLine,FloatBorder:NeoTreeFloatBorder,StatusLine:NeoTreeStatusLine,StatusLineNC:NeoTreeStatusLineNC,VertSplit:NeoTreeVertSplit,EndOfBuffer:NeoTreeFloatNormal,WinSeparator:NeoTreeWinSeparator"
+						end
+					end)
+				end,
+			},
 		},
 
 		default_component_configs = {
