@@ -13,37 +13,31 @@ local function notify_kitty_statusbar()
         return
     end
 
-    local pid_file = io.open(runtime_dir .. "/kitty-statusbar.pid", "r")
-    if not pid_file then
-        return
-    end
-
-    local pid = tonumber(pid_file:read("*a"))
-    pid_file:close()
-
-    if not pid or pid < 2 or pid % 1 ~= 0 then
-        return
-    end
-
-    -- Verify that the PID still belongs to our Kitty status bar.
-    local proc_file = io.open("/proc/" .. math.floor(pid) .. "/cmdline", "rb")
-    if not proc_file then
-        return
-    end
-
-    local cmdline = proc_file:read("*a")
-    proc_file:close()
-
-    if not cmdline or not cmdline:find(
-        home .. "/.config/kitty/statusbar.py", 1, true
-    ) then
-        return
-    end
-
     ya.async(function()
-        local _, err = Command("kill"):arg({
-            "-USR1",
-            tostring(math.floor(pid)),
+        local script = [[
+for pid_file in "$1"/kitty-statusbar-*.pid; do
+    [ -f "$pid_file" ] || continue
+
+    pid=$(cat -- "$pid_file" 2>/dev/null) || continue
+    case "$pid" in
+        ''|*[!0-9]*) continue ;;
+    esac
+    [ "$pid" -ge 2 ] 2>/dev/null || continue
+
+    if [ -r "/proc/$pid/cmdline" ] &&
+       grep -Fqa -- "$2/.config/kitty/statusbar.py" "/proc/$pid/cmdline"; then
+        kill -USR1 "$pid" 2>/dev/null
+    else
+        rm -f -- "$pid_file"
+    fi
+done
+]]
+        local _, err = Command("sh"):arg({
+            "-c",
+            script,
+            "sh",
+            runtime_dir,
+            home,
         }):spawn()
 
         if err then

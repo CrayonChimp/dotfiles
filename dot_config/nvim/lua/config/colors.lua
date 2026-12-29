@@ -155,7 +155,6 @@ local function make_palette(theme)
     }
 end
 
-local active_theme = "Warm-Light"
 local active_palette = nil
 
 local function current_theme()
@@ -471,10 +470,6 @@ local function apply_highlights(palette)
 end
 
 
-function M.get_theme()
-    return active_theme
-end
-
 function M.get_palette()
     if not active_palette then
         M.reload()
@@ -487,7 +482,6 @@ function M.reload()
     local theme = current_theme()
     local palette = make_palette(theme)
 
-    active_theme = theme
     active_palette = palette
 
     vim.opt.background = theme == "Nord" and "dark" or "light"

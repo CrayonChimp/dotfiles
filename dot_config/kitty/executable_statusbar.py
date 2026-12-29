@@ -269,12 +269,10 @@ def get_memory_usage():
         available = int(re.search(r"MemAvailable:\s+(\d+)", content).group(1))
 
         used_gb = (total - available) / 1024 / 1024
-        total_gb = total / 1024 / 1024
-
-        return used_gb, total_gb
+        return used_gb
 
     except (OSError, AttributeError, ValueError):
-        return None, None
+        return None
 
 
 def query_gpu_status():
@@ -662,7 +660,7 @@ def build_status():
     cpu = get_cpu_usage()
     cpu_temp = get_cpu_temperature()
     gpu_usage, gpu_temp = get_gpu_status()
-    mem_used, mem_total = get_memory_usage()
+    mem_used = get_memory_usage()
     battery_capacity, battery_charging = get_battery_status()
 
     cpu_text = (
