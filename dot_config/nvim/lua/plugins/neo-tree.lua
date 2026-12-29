@@ -1,66 +1,3 @@
-local image_extensions = {
-	png = true,
-	jpg = true,
-	jpeg = true,
-	gif = true,
-	webp = true,
-	avif = true,
-	svg = true,
-}
-
-local function open_or_preview(state)
-	local node = state.tree:get_node()
-
-	if not node or node.type == "message" then
-		return
-	end
-
-	local commands = require("neo-tree.sources.filesystem.commands")
-	local preview = require("neo-tree.sources.common.preview")
-
-	if node.type == "directory" then
-		preview.hide()
-		commands.open(state)
-		return
-	end
-
-	local path = node.path or node:get_id()
-	local extension = vim.fn.fnamemodify(path, ":e"):lower()
-
-	if node.type == "file" and image_extensions[extension] then
-		if not vim.env.KITTY_WINDOW_ID then
-			commands.open(state)
-			return
-		end
-
-		preview.show(state)
-
-		local preview_win
-
-		for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-			local ok, value = pcall(vim.api.nvim_win_get_var, win, "neo_tree_preview")
-
-			if ok and value == 1 then
-				preview_win = win
-				break
-			end
-		end
-
-		if not preview_win then
-			vim.notify("Neo-tree preview window not found", vim.log.levels.WARN)
-			return
-		end
-
-		local preview_buf = vim.api.nvim_win_get_buf(preview_win)
-
-		require("lazy").load({ plugins = { "image.nvim" } })
-		require("image").hijack_buffer(path, preview_win, preview_buf)
-		return
-	end
-
-	commands.open(state)
-end
-
 return {
 	"nvim-neo-tree/neo-tree.nvim",
 	branch = "v3.x",
@@ -127,7 +64,7 @@ return {
 
 			window = {
 				mappings = {
-					["<cr>"] = open_or_preview,
+					["<cr>"] = "open",
 				},
 			},
 

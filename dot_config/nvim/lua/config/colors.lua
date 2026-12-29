@@ -34,14 +34,6 @@ local function blend(a, b, ratio)
     return string.format("#%02X%02X%02X", result[1], result[2], result[3])
 end
 
--- Shift blue channel by ±1 so Kitty's renderer does not treat the cell bg
--- as equal to default_bg (which lets z < INT32_MIN/2 images show through).
-local function nudge_bg(hex)
-    local b = tonumber(hex:sub(6, 7), 16)
-    b = b < 255 and (b + 1) or (b - 1)
-    return string.format("%s%02X", hex:sub(1, 5), b)
-end
-
 -- Warm-Light：完整保留原始配色。
 local warm_palette = {
     bg = "#F2EEDE",
@@ -182,7 +174,7 @@ local function current_theme()
 end
 
 local function apply_highlights(palette)
-    local float_bg = nudge_bg(palette.bg)
+    local float_bg = palette.bg
 
     local highlights = {
     	-- Editor
