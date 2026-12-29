@@ -9,12 +9,6 @@ map("n", "<leader>bd", "<cmd>bdelete<cr>", {
 	desc = "Close buffer",
 })
 
---[[
-map("n", "<leader>q", "<cmd>quit<cr>", {
-	desc = "Quit window",
-})
---]]
-
 map("n", "<leader>q", function()
 	require("config.welcome").quit()
 end, { desc = "Close window" })

@@ -73,7 +73,6 @@ local warm_palette = {
     flash_reverse_fg = "#FFFFFF",
     flash_current_bg = "#80664D",
     flash_label_bg = "#647D8A",
-    flash_prompt = "#647D8A",
 
     indent_line = "#D8D1BF",
     indent_scope = "#647D5B",
@@ -141,7 +140,6 @@ local function make_palette(theme)
         flash_reverse_fg = bg,
         flash_current_bg = c.color4,
         flash_label_bg = c.color6,
-        flash_prompt = c.color6,
 
         indent_line = blend(c.color8, bg, 0.45),
         indent_scope = c.color2,
