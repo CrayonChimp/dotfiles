@@ -197,7 +197,6 @@ local function apply_highlights(palette)
 
     	-- Window
     	WinSeparator = { fg = palette.bg_visual },
-    	FloatBorder = { fg = palette.fg_line, bg = palette.bg },
     	StatusLine = { fg = palette.fg, bg = palette.bg_float },
     	StatusLineNC = { fg = palette.fg_muted, bg = palette.bg },
     	Folded = { fg = palette.fg_muted, bg = palette.bg_float },

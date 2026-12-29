@@ -56,7 +56,7 @@ return {
 			group = vim.api.nvim_create_augroup("UserTreesitter", { clear = true }),
 			callback = function(args)
 				if supported[args.match] then
-					vim.treesitter.start(args.buf)
+					pcall(vim.treesitter.start, args.buf)
 				end
 			end,
 		})

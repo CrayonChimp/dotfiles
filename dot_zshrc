@@ -116,10 +116,18 @@ __kitty_report_pwd() {
 	if [[ "$PWD" != "$__kitty_last_pwd" ]]; then
 		__kitty_last_pwd="$PWD"
 
-		local pid
-		while IFS= read -r pid; do
-			kill -USR1 "$pid" 2>/dev/null
-		done < <(pgrep -f '[.]config/kitty/statusbar[.]py')
+		setopt local_options null_glob
+		local runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$UID}"
+		local pid_file pid
+		for pid_file in "$runtime_dir"/kitty-statusbar-*.pid; do
+			pid="${${pid_file##*-}%.pid}"
+			[[ "$pid" == <-> ]] || continue
+			if [[ -r "/proc/$pid/cmdline" ]] && grep -qa 'statusbar' "/proc/$pid/cmdline"; then
+				kill -USR1 "$pid" 2>/dev/null
+			else
+				rm -f -- "$pid_file" 2>/dev/null
+			fi
+		done
 	fi
 }
 

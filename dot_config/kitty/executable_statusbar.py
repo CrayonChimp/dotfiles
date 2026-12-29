@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -47,7 +48,10 @@ previous_cpu = None
 gpu_cache = {"value": (None, None)}
 mouse_cache = {"text": "MOU:--"}
 active_window_cache = {"window": None}
-wake_event = threading.Event()
+wake_r, wake_w = os.pipe()
+os.set_blocking(wake_r, False)
+os.set_blocking(wake_w, False)
+stop_requested = False
 git_cache = {}
 LOG_PATH = os.path.join(
     os.path.expanduser("~/.local/state/kitty"),
@@ -303,6 +307,24 @@ def query_gpu_status():
         return None, None
 
 
+def notify_wake():
+    try:
+        os.write(wake_w, b"\x01")
+    except OSError:
+        pass
+
+
+def drain_wake():
+    while True:
+        try:
+            if not os.read(wake_r, 4096):
+                break
+        except BlockingIOError:
+            break
+        except OSError:
+            break
+
+
 def gpu_worker():
     while True:
         try:
@@ -310,7 +332,7 @@ def gpu_worker():
             changed = value != gpu_cache["value"]
             gpu_cache["value"] = value
             if changed:
-                wake_event.set()
+                notify_wake()
         except Exception:
             log_exception()
         time.sleep(6)
@@ -433,7 +455,7 @@ def mouse_battery_worker():
             text = probe_mouse_battery_status()
             if text != mouse_cache["text"]:
                 mouse_cache["text"] = text
-                wake_event.set()
+                notify_wake()
         except Exception:
             log_exception()
         time.sleep(15)
@@ -553,7 +575,7 @@ def active_window_worker():
 
             if window_id != last_window_id:
                 last_window_id = window_id
-                wake_event.set()
+                notify_wake()
 
             if window:
                 cwd = get_window_cwd(window)
@@ -756,7 +778,7 @@ def build_status():
 
 
 def wake_statusbar(signum, frame):
-    wake_event.set()
+    notify_wake()
 
 
 def default_runtime_dir():
@@ -792,8 +814,9 @@ def main():
             pass
 
     def stop_statusbar(signum, frame):
-        cleanup_pid_file()
-        raise SystemExit(0)
+        global stop_requested
+        stop_requested = True
+        notify_wake()
 
     atexit.register(cleanup_pid_file)
     signal.signal(signal.SIGTERM, stop_statusbar)
@@ -809,19 +832,33 @@ def main():
     ):
         threading.Thread(target=target, name=name, daemon=True).start()
 
-    while True:
-        wake_event.clear()
+    try:
+        while not stop_requested:
+            drain_wake()
 
-        try:
-            print(
-                "\033[2K\r" + build_status(),
-                end="",
-                flush=True,
-            )
-        except Exception:
-            log_exception()
+            try:
+                print(
+                    "\033[2K\r" + build_status(),
+                    end="",
+                    flush=True,
+                )
+            except Exception:
+                log_exception()
 
-        wake_event.wait(3)
+            if stop_requested:
+                break
+
+            try:
+                select.select([wake_r], [], [], 3)
+            except InterruptedError:
+                pass
+    finally:
+        cleanup_pid_file()
+        for fd in (wake_r, wake_w):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

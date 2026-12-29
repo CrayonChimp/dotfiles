@@ -14,8 +14,10 @@ vim.api.nvim_clear_autocmds({
 vim.api.nvim_create_autocmd("BufWinLeave", {
 	group = group,
 	buffer = 0,
-	callback = function()
-		vim.cmd.mkview()
+	callback = function(args)
+		if vim.bo[args.buf].buftype == "" and vim.api.nvim_buf_get_name(args.buf) ~= "" then
+			pcall(vim.cmd.mkview)
+		end
 	end,
 })
 
@@ -23,7 +25,9 @@ vim.api.nvim_create_autocmd("BufWinLeave", {
 vim.api.nvim_create_autocmd("BufWinEnter", {
 	group = group,
 	buffer = 0,
-	callback = function()
-		vim.cmd("silent! loadview")
+	callback = function(args)
+		if vim.bo[args.buf].buftype == "" and vim.api.nvim_buf_get_name(args.buf) ~= "" then
+			vim.cmd("silent! loadview")
+		end
 	end,
 })
