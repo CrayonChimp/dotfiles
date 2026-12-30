@@ -16,9 +16,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 			local edit_win = require("config.file_explorer").open_directory(arg)
 
 			if edit_win then
-				require("config.welcome").show_in_window(edit_win, {
-					dismiss_on_key = true,
-				})
+				require("config.welcome").show_in_window(edit_win)
 			end
 			return
 		end
