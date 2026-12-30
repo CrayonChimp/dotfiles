@@ -43,6 +43,7 @@ local entries = {
 	{ "<C-r>", "Clear Neo-tree clipboard", "Clipboard", "clear clipboard" },
 
 	-- Tree state
+	{ "h", "Expand / collapse current directory", "Navigation", "toggle node expand collapse" },
 	{ "C", "Collapse current node", "Navigation", "close node collapse" },
 	{ "z", "Collapse all directories", "Navigation", "close all nodes" },
 	{ "Z", "Expand all directories (custom mapping)", "Custom", "expand all nodes" },
@@ -67,27 +68,22 @@ local entries = {
 	{ "os", "Sort by file size", "Order", "order size" },
 	{ "ot", "Sort by file type", "Order", "order type" },
 
-	-- Preview
-	{ "P", "Toggle inline preview (custom configuration)", "Preview", "toggle preview inline" },
-	{ "<C-f>", "Scroll preview forward", "Preview", "scroll preview forward" },
-	{ "<C-b>", "Scroll preview backward", "Preview", "scroll preview backward" },
-	{ "<Esc>", "Close floating windows / hide preview (custom mapping)", "Custom", "close float hide preview" },
-	{ "h", "Expand / collapse current directory", "Navigation", "toggle node expand collapse" },
-	{ "l", "Open image with system default application (filesystem only)", "Custom", "open image external viewer xdg-open" },
+	-- Custom mappings
+	{ "<Esc>", "Cancel current Neo-tree action", "Custom", "cancel action escape" },
+	{ "l", "Open non-text file with system default application (filesystem only)", "Custom", "open non-text MIME external system application xdg-open" },
 
-	-- Custom
 
 	-- Other
 	{ "q", "Close Neo-tree window", "Other", "close window quit" },
 	{ "?", "Show built-in Neo-tree keymap help", "Other", "show help mappings" },
 
 	-- Fuzzy finder popup
-	{ "Popup: Down / <C-n>", "Move down through results", "Filter", "popup move down" },
-	{ "Popup: Up / <C-p>", "Move up through results", "Filter", "popup move up" },
-	{ "Popup: <S-Enter>", "Close search and keep filter", "Filter", "popup close keep filter" },
-	{ "Popup: <C-Enter>", "Close search and clear filter", "Filter", "popup close clear filter" },
-	{ "Popup: Esc", "Close search window", "Filter", "popup close" },
-	{ "Popup: j / k", "Move through results in normal mode", "Filter", "popup normal move" },
+	{ "Fuzzy: Down / <C-n>", "Move down through fuzzy search results", "Filter", "fuzzy popup move down" },
+	{ "Fuzzy: Up / <C-p>", "Move up through fuzzy search results", "Filter", "fuzzy popup move up" },
+	{ "Fuzzy: <S-Enter>", "Close fuzzy finder and keep filter", "Filter", "fuzzy popup close keep filter" },
+	{ "Fuzzy: <C-Enter>", "Close fuzzy finder and clear filter", "Filter", "fuzzy popup close clear filter" },
+	{ "Fuzzy: Esc", "Close fuzzy finder (not the f filter input)", "Filter", "fuzzy popup escape close" },
+	{ "Fuzzy: j / k", "Move through results in normal mode", "Filter", "fuzzy popup normal move" },
 }
 
 local category_labels = {
