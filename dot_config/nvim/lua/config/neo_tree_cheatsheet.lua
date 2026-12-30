@@ -80,7 +80,7 @@ local entries = {
 	{ "l", "Disabled by custom configuration", "Custom", "disabled" },
 
 	-- Custom
-	{ "<leader>o", "Open images with the system default application; do nothing for other files", "Custom", "external open image xdg-open" },
+	{ "O / <leader>o", "Open images with the system default application; do nothing for other files", "Custom", "external open image xdg-open" },
 
 	-- Other
 	{ "q", "Close Neo-tree window", "Other", "close window quit" },
