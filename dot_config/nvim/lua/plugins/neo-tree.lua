@@ -88,7 +88,6 @@ return {
 			window = {
 				mappings = {
 					["O"] = open_image_with_system_viewer,
-					["<leader>o"] = open_image_with_system_viewer,
 					["<cr>"] = "open",
 				},
 			},

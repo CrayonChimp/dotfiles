@@ -7,6 +7,8 @@ return {
 	opts = {
 		backend = "kitty",
 		processor = "magick_cli",
+		-- 打开图片文件时按普通文本 buffer 处理；外部打开由 Neo-tree 的 O 映射负责。
+		hijack_file_patterns = {},
 	},
 
 	config = function(_, opts)
