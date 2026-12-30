@@ -609,75 +609,6 @@ PY_RELEASE
 	WORK_DIR=""
 }
 
-install_imagemagick() {
-	log "Installing ImageMagick"
-
-	local arch asset digest url version release
-	case "$(uname -m)" in
-	x86_64) arch="x86_64" ;;
-	*) die "Unsupported architecture for ImageMagick AppImage: $(uname -m)" ;;
-	esac
-
-	command -v python3 >/dev/null 2>&1 ||
-		die "python3 is not available"
-
-	command -v sha256sum >/dev/null 2>&1 ||
-		die "sha256sum is not available"
-
-	check_command_link magick
-
-	release="$(
-		curl -fsSL https://api.github.com/repos/ImageMagick/ImageMagick/releases/latest
-	)" || die "Failed to retrieve ImageMagick release"
-
-	version="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])' <<<"$release")"
-	asset="ImageMagick-${version}-${arch}.AppImage"
-
-	digest="$(
-		python3 -c '
-import json, sys
-data = json.load(sys.stdin)
-name = sys.argv[1]
-for asset in data["assets"]:
-    if asset["name"] == name:
-        print(asset.get("digest") or "")
-        break
-' "$asset" <<<"$release"
-	)"
-
-	[[ "$digest" =~ ^sha256:[a-fA-F0-9]{64}$ ]] ||
-		die "SHA256 digest not found for $asset"
-
-	digest="${digest#sha256:}"
-	url="https://github.com/ImageMagick/ImageMagick/releases/download/${version}/${asset}"
-
-	WORK_DIR="$(mktemp -d "$OPT_DIR/.imagemagick-install.XXXXXX")"
-
-	curl -fL "$url" -o "$WORK_DIR/ImageMagick.AppImage"
-
-	printf '%s  %s\n' "$digest" "$WORK_DIR/ImageMagick.AppImage" |
-		sha256sum -c - ||
-		die "ImageMagick checksum verification failed"
-
-	chmod 755 "$WORK_DIR/ImageMagick.AppImage"
-
-	"$WORK_DIR/ImageMagick.AppImage" --version >/dev/null ||
-		die "ImageMagick AppImage verification failed"
-
-	local target="$OPT_DIR/imagemagick/ImageMagick.AppImage"
-	install -d "$OPT_DIR/imagemagick"
-
-	replace_install "$WORK_DIR/ImageMagick.AppImage" "$target"
-
-	link_command "$target" magick
-
-	log "ImageMagick installed: $("$target" --version | head -1)"
-
-	rm -rf -- "$WORK_DIR"
-	WORK_DIR=""
-}
-
-
 install_managed_packages() {
 	[[ -f "$PACKAGE_LIST" ]] ||
 		die "Missing $PACKAGE_LIST"
@@ -718,7 +649,6 @@ install_managed_packages() {
 		tree-sitter:github-release) install_tree_sitter ;;
 		kitty:official-installer) install_kitty ;;
 		zsh-patina:github-release) install_zsh_patina ;;
-		imagemagick:appimage) install_imagemagick ;;
 		chezmoi:bootstrap)
 			log "Skipping bootstrap package: $name"
 			continue
@@ -743,7 +673,6 @@ Options:
   --tree-sitter  Install or update Tree-sitter
   --kitty        Install or update Kitty
   --zsh-patina   Install or update zsh-patina
-  --imagemagick  Install or update ImageMagick
   --base         Install APT and pipx packages
   --all          Install everything
   --help         Show this help
@@ -787,10 +716,6 @@ main() {
 	--zsh-patina)
 		check_common
 		install_zsh_patina
-		;;
-	--imagemagick)
-		check_common
-		install_imagemagick
 		;;
 	--base)
 		check_base
