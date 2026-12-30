@@ -1,27 +1,28 @@
 local sidebar_width = require("config.layout").sidebar_width
 
-local function open_image_with_system_viewer(state)
+local function open_non_text_with_system_app(state)
 	local node = state.tree:get_node()
 	if not node or node.type ~= "file" then
 		return
 	end
 
-	local ext = vim.fn.fnamemodify(node.path, ":e"):lower()
-	local images = {
-		png = true,
-		jpg = true,
-		jpeg = true,
-		gif = true,
-		webp = true,
-		bmp = true,
-		tif = true,
-		tiff = true,
-		avif = true,
-		heic = true,
-		svg = true,
+	local mime = vim.fn.system({
+		"file", "--brief", "--mime-type", "--", node.path,
+	}):gsub("%s+$", "")
+
+	if vim.v.shell_error ~= 0 then
+		return
+	end
+
+	local text_mimes = {
+		["application/json"] = true,
+		["application/xml"] = true,
+		["application/javascript"] = true,
+		["application/x-shellscript"] = true,
+		["application/x-empty"] = true,
 	}
 
-	if images[ext] then
+	if not mime:match("^text/") and not text_mimes[mime] then
 		vim.fn.jobstart({ "xdg-open", node.path }, {
 			detach = true,
 		})
@@ -63,27 +64,9 @@ return {
 			width = sidebar_width,
 
 			mappings = {
-				["P"] = {
-					"toggle_preview",
-					config = {
-						use_float = false,
-						use_image_nvim = false,
-						use_snacks_image = false,
-					},
-				},
-
 				["h"] = "toggle_node",
 				["Z"] = "expand_all_nodes",
-				["<esc>"] = function(state)
-					if state.current_position == "float" then
-						require("neo-tree.ui.renderer").close_all_floating_windows()
-						return
-					end
-					local preview = require("neo-tree.sources.common.preview")
-					if preview.is_active() then
-						preview.hide()
-					end
-				end,
+				["<esc>"] = "cancel",
 			},
 		},
 
@@ -93,7 +76,7 @@ return {
 
 			window = {
 				mappings = {
-					["l"] = open_image_with_system_viewer,
+					["l"] = open_non_text_with_system_app,
 					["<space>"] = "none",
 					["<cr>"] = "open",
 				},
