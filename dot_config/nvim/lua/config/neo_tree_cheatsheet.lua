@@ -3,27 +3,6 @@ local finders = require("telescope.finders")
 local conf = require("telescope.config").values
 local actions = require("telescope.actions")
 local entry_display = require("telescope.pickers.entry_display")
-local telescope_state = require("telescope.state")
-
-local category_colors = {
-	Navigation = { fg = "#40372D", bg = "#C9B99F" },
-	Open = { fg = "#34432C", bg = "#A9BD91" },
-	Files = { fg = "#62401F", bg = "#E7B879" },
-	Clipboard = { fg = "#493958", bg = "#B6A3C9" },
-	Filter = { fg = "#63352D", bg = "#D98F7C" },
-	Order = { fg = "#34432C", bg = "#B7C99B" },
-	Preview = { fg = "#493958", bg = "#C5B5D6" },
-	Custom = { fg = "#63352D", bg = "#D98F7C" },
-	Other = { fg = "#40372D", bg = "#D8CCB7" },
-}
-
-for category, color in pairs(category_colors) do
-	vim.api.nvim_set_hl(0, "NeoTreeCheatsheet" .. category, {
-		fg = color.fg,
-		bg = color.bg,
-		bold = true,
-	})
-end
 
 -- { keys, description, category, search keywords }
 local entries = {
@@ -116,18 +95,56 @@ local entries = {
 	{ "Popup: j / k", "Move through results in normal mode", "Filter", "popup normal move" },
 }
 
+local category_labels = {
+    Navigation = "N",
+    Open = "O",
+    Files = "F",
+    Clipboard = "C",
+    Filter = "S",
+    Order = "R",
+    Preview = "P",
+    Custom = "U",
+    Other = "M",
+}
+
+local utils = require("telescope.utils")
+
+local function keymaps_lhs_width()
+    local max_len = 0
+    local seen = {}
+
+    for _, mode in ipairs({ "n", "i", "c", "x" }) do
+        for _, keymaps in ipairs({
+            vim.api.nvim_get_keymap(mode),
+            vim.api.nvim_buf_get_keymap(0, mode),
+        }) do
+            for _, keymap in pairs(keymaps) do
+                local id = keymap.buffer .. keymap.mode .. keymap.lhs
+                if not seen[id] then
+                    seen[id] = true
+                    max_len = math.max(max_len, #utils.display_termcodes(keymap.lhs))
+                end
+            end
+        end
+    end
+
+    return max_len + 1
+end
+
+local max_len_lhs = 0
+for _, item in ipairs(entries) do
+    max_len_lhs = math.max(max_len_lhs, vim.fn.strdisplaywidth(item[1]))
+end
+max_len_lhs = math.max(max_len_lhs, keymaps_lhs_width() - 1)
+
 local displayer = entry_display.create({
-	separator = "  ",
-	items = {
-		{ width = 23 },
-		{ width = 43 },
-		{
-			width = function(_, max_columns)
-				return math.max(1, max_columns - 23 - 43 - 4)
-			end,
-			right_justify = true,
-		},
-	},
+    separator = "▏",
+    items = {
+        { width = 3 },
+        { width = max_len_lhs + 1 },
+        { width = 2 },
+        { remaining = true },
+    },
 })
 
 local fzy = require("telescope.algos.fzy")
@@ -214,33 +231,14 @@ return function()
 					return {
 						value = item,
 						ordinal = table.concat(item, " "),
-						display = function(entry, picker)
-							local category = entry.value[3]
-							local status = telescope_state.get_status(picker.prompt_bufnr)
-
-							local result_width = vim.api.nvim_win_get_width(status.layout.results.winid)
-								- #status.picker.selection_caret
-
-							local category_width = math.max(1, result_width - 23 - 43 - 4)
-							local category_start = category_width - vim.fn.strdisplaywidth(category)
-							local category_end = category_start + #category
-
-							return displayer({
-								entry.value[1],
-								entry.value[2],
-								{
-									category,
-									function()
-										return {
-											{
-												{ category_start, category_end },
-												"NeoTreeCheatsheet" .. category,
-											},
-										}
-									end,
-								},
-							})
-						end,
+						display = function(entry)
+                            return displayer({
+                                category_labels[entry.value[3]],
+                                entry.value[1],
+                                "*",
+                                entry.value[2],
+                            })
+                        end,
 					}
 				end,
 			}),

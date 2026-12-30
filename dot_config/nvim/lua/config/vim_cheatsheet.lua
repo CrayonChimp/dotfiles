@@ -3,25 +3,6 @@ local finders = require("telescope.finders")
 local conf = require("telescope.config").values
 local actions = require("telescope.actions")
 local entry_display = require("telescope.pickers.entry_display")
-local telescope_state = require("telescope.state")
-
--- Mode colors
-local mode_colors = {
-	Normal = { fg = "#40372D", bg = "#C9B99F" },
-	Visual = { fg = "#34432C", bg = "#A9BD91" },
-	Insert = { fg = "#62401F", bg = "#E7B879" },
-	Command = { fg = "#493958", bg = "#B6A3C9" },
-	Replace = { fg = "#63352D", bg = "#D98F7C" },
-	Neovim = { fg = "#34432C", bg = "#B7C99B" },
-}
-
-for mode, colors in pairs(mode_colors) do
-	vim.api.nvim_set_hl(0, "VimCheatsheet" .. mode, {
-		fg = colors.fg,
-		bg = colors.bg,
-		bold = true,
-	})
-end
 
 -- { shortcut, description, mode, search keywords }
 local entries = {
@@ -229,22 +210,53 @@ for _, item in ipairs(entries) do
 	})
 end
 
-local function get_mode_highlight(mode)
-	return "VimCheatsheet" .. mode
+local mode_labels = {
+    Normal = "n",
+    Visual = "v",
+    Insert = "i",
+    Command = "c",
+    Replace = "R",
+    Neovim = "N",
+}
+
+local utils = require("telescope.utils")
+
+local function keymaps_lhs_width()
+    local max_len = 0
+    local seen = {}
+
+    for _, mode in ipairs({ "n", "i", "c", "x" }) do
+        for _, keymaps in ipairs({
+            vim.api.nvim_get_keymap(mode),
+            vim.api.nvim_buf_get_keymap(0, mode),
+        }) do
+            for _, keymap in pairs(keymaps) do
+                local id = keymap.buffer .. keymap.mode .. keymap.lhs
+                if not seen[id] then
+                    seen[id] = true
+                    max_len = math.max(max_len, #utils.display_termcodes(keymap.lhs))
+                end
+            end
+        end
+    end
+
+    return max_len + 1
 end
 
+local max_len_lhs = 0
+for _, item in ipairs(items) do
+    max_len_lhs = math.max(max_len_lhs, vim.fn.strdisplaywidth(item.keys))
+end
+max_len_lhs = math.max(max_len_lhs, keymaps_lhs_width() - 1)
+
 local displayer = entry_display.create({
-	separator = "  ",
-	items = {
-		{ width = 22 },
-		{ width = 43 },
-		{
-			width = function(_, max_columns)
-				return math.max(1, max_columns - 22 - 43 - 4)
-			end,
-			right_justify = true,
-		},
-	},
+    separator = "▏",
+    items = {
+        { width = 3 },
+        { width = max_len_lhs + 1 },
+        { width = 2 },
+        { remaining = true },
+    },
 })
 
 local fzy = require("telescope.algos.fzy")
@@ -336,33 +348,14 @@ return function()
 							item.mode,
 							item.search,
 						}, " "),
-						display = function(entry, picker)
-							local mode = entry.value.mode
-							local status = telescope_state.get_status(picker.prompt_bufnr)
-
-							local result_width = vim.api.nvim_win_get_width(status.layout.results.winid)
-								- #status.picker.selection_caret
-
-							local mode_width = math.max(1, result_width - 22 - 43 - 4)
-							local mode_start = mode_width - vim.fn.strdisplaywidth(mode)
-							local mode_end = mode_start + #mode
-
-							return displayer({
-								entry.value.keys,
-								entry.value.description,
-								{
-									mode,
-									function()
-										return {
-											{
-												{ mode_start, mode_end },
-												get_mode_highlight(mode),
-											},
-										}
-									end,
-								},
-							})
-						end,
+						display = function(entry)
+                            return displayer({
+                                mode_labels[entry.value.mode],
+                                entry.value.keys,
+                                "*",
+                                entry.value.description,
+                            })
+                        end,
 					}
 				end,
 			}),
