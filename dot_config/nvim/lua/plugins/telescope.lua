@@ -34,6 +34,11 @@ return {
 			"<cmd>Telescope resume<cr>",
 			desc = "Resume last search",
 		},
+		{
+			"<leader>fa",
+			"<cmd>Telescope aerial<cr>",
+			desc = "Aerial Symbols",
+		},
 	},
 
 	opts = {
