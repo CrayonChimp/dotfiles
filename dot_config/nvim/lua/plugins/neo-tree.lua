@@ -65,8 +65,7 @@ return {
 					},
 				},
 
-				["h"] = function() end,
-				["l"] = function() end,
+				["h"] = "toggle_node",
 				["Z"] = "expand_all_nodes",
 				["<esc>"] = function(state)
 					if state.current_position == "float" then
@@ -87,7 +86,8 @@ return {
 
 			window = {
 				mappings = {
-					["O"] = open_image_with_system_viewer,
+					["l"] = open_image_with_system_viewer,
+					["<space>"] = "none",
 					["<cr>"] = "open",
 				},
 			},
