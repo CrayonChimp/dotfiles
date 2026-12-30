@@ -370,7 +370,7 @@ function M.show_in_window(win)
 			col = math.max(0, math.floor((width - float_width) / 2)),
 			style = "minimal",
 			focusable = false,
-			zindex = 50,
+			zindex = 30,
 			border = "none",
 		}
 	end

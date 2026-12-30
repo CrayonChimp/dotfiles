@@ -68,6 +68,9 @@ local entries = {
 	{ "os", "Sort by file size", "Order", "order size" },
 	{ "ot", "Sort by file type", "Order", "order type" },
 
+	-- Preview
+	{ "P", "Toggle file preview", "Preview", "preview toggle show hide" },
+
 	-- Custom mappings
 	{ "<Esc>", "Cancel current Neo-tree action", "Custom", "cancel action escape" },
 	{ "l", "Open non-text file with system default application (filesystem only)", "Custom", "open non-text MIME external system application xdg-open" },
