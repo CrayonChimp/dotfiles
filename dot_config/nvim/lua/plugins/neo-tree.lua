@@ -8,10 +8,17 @@ local function open_image_with_system_viewer(state)
 
 	local ext = vim.fn.fnamemodify(node.path, ":e"):lower()
 	local images = {
-		png = true, jpg = true, jpeg = true,
-		gif = true, webp = true, bmp = true,
-		tif = true, tiff = true, avif = true,
-		heic = true, svg = true,
+		png = true,
+		jpg = true,
+		jpeg = true,
+		gif = true,
+		webp = true,
+		bmp = true,
+		tif = true,
+		tiff = true,
+		avif = true,
+		heic = true,
+		svg = true,
 	}
 
 	if images[ext] then
@@ -185,5 +192,16 @@ return {
 
 	config = function(_, opts)
 		require("neo-tree").setup(opts)
+	end,
+
+	init = function()
+		vim.api.nvim_create_autocmd("CursorMoved", {
+			pattern = "neo-tree*",
+			callback = function()
+				if vim.fn.col(".") ~= 1 then
+					vim.api.nvim_win_set_cursor(0, { vim.fn.line("."), 0 })
+				end
+			end,
+		})
 	end,
 }

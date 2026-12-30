@@ -3,7 +3,7 @@ local cheatsheet = require("config.cheatsheet")
 -- { keys, description, category, search keywords }
 local entries = {
 	-- Navigation
-	{ "Space", "Expand / collapse current directory", "Navigation", "toggle node expand collapse" },
+	{ "Space", "Disabled in filesystem source", "Custom", "disabled none" },
 	{ "Backspace", "Go to parent directory", "Navigation", "navigate up parent" },
 	{ ".", "Set current directory as root", "Navigation", "set root directory" },
 	{ "<", "Switch to previous source", "Navigation", "previous source" },
@@ -72,11 +72,10 @@ local entries = {
 	{ "<C-f>", "Scroll preview forward", "Preview", "scroll preview forward" },
 	{ "<C-b>", "Scroll preview backward", "Preview", "scroll preview backward" },
 	{ "<Esc>", "Close floating windows / hide preview (custom mapping)", "Custom", "close float hide preview" },
-	{ "h", "Disabled by custom configuration", "Custom", "disabled" },
-	{ "l", "Disabled by custom configuration", "Custom", "disabled" },
+	{ "h", "Expand / collapse current directory", "Navigation", "toggle node expand collapse" },
+	{ "l", "Open image with system default application (filesystem only)", "Custom", "open image external viewer xdg-open" },
 
 	-- Custom
-	{ "O", "Open images with the system default application; do nothing for other files", "Custom", "external open image xdg-open" },
 
 	-- Other
 	{ "q", "Close Neo-tree window", "Other", "close window quit" },
