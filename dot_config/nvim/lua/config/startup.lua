@@ -5,7 +5,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 	callback = function()
 		local argc = vim.fn.argc()
 
-		-- 有启动参数时不显示 Dashboard；目录启动时在首次绘制前同步打开 Neo-tree + Aerial
+		-- 有启动参数时不显示 Dashboard；目录启动时在首次绘制前同步打开 Neo-tree
 		if argc > 0 then
 			local arg = vim.fn.argv(0)
 

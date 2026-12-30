@@ -247,6 +247,80 @@ local displayer = entry_display.create({
 	},
 })
 
+local fzy = require("telescope.algos.fzy")
+
+local function fzy_rank(query, value)
+    if not value or value == "" or not fzy.has_match(query, value) then
+        return nil
+    end
+
+    local score = fzy.score(query, value)
+
+    if score == fzy.get_score_min() then
+        return nil
+    end
+
+    if score == fzy.get_score_max() then
+        return value == query and 0 or 0.000001
+    end
+
+    -- Convert FZY's higher-is-better score to a lower-is-better distance.
+    -- The result stays between 0 and 1 for valid non-exact matches.
+    return 1 / (1 + score - fzy.get_score_floor())
+end
+
+local function make_priority_sorter(data, get_fields)
+    local sorter = conf.generic_sorter({})
+    local original_scoring_function = sorter.scoring_function
+
+    local cached_query
+    local cached_field
+
+    sorter.scoring_function = function(self, prompt, line, entry)
+        local query = vim.trim(prompt)
+
+        if query == "" then
+            return original_scoring_function(self, prompt, line, entry)
+        end
+
+        if query ~= cached_query then
+            cached_query = query
+            cached_field = nil
+
+            -- Select the first field that has at least one match globally.
+            for field_index = 1, 3 do
+                for _, item in ipairs(data) do
+                    local fields = get_fields(item)
+                    if fzy_rank(query, fields[field_index]) ~= nil then
+                        cached_field = field_index
+                        break
+                    end
+                end
+
+                if cached_field then
+                    break
+                end
+            end
+        end
+
+        if not cached_field then
+            return -1
+        end
+
+        local fields = get_fields(entry.value)
+        local rank = fzy_rank(query, fields[cached_field])
+
+        if rank == nil then
+            return -1
+        end
+
+        -- Each field has a separate score range:
+        -- shortcut: 0..1, description: 2..3, keywords: 4..5.
+        return (cached_field - 1) * 2 + rank
+    end
+
+    return sorter
+end
 return function()
 	pickers
 		.new({}, {
@@ -292,7 +366,9 @@ return function()
 					}
 				end,
 			}),
-			sorter = conf.generic_sorter({}),
+			sorter = make_priority_sorter(items, function(item)
+				return { item.keys, item.description, item.search }
+			end),
 			attach_mappings = function(prompt_bufnr)
 				actions.select_default:replace(function()
 					actions.close(prompt_bufnr)

@@ -2,22 +2,7 @@ local M = {}
 
 local api = vim.api
 
-local MIN_AERIAL_HEIGHT = 6
-local MAX_AERIAL_HEIGHT = 16
-local MIN_EDIT_HEIGHT = 8
-local AERIAL_RATIO = 0.35
-
-local function aerial_height()
-	local available = vim.o.lines - vim.o.cmdheight - 2
-
-	if available < MIN_EDIT_HEIGHT + MIN_AERIAL_HEIGHT + 2 then
-		return nil
-	end
-
-	local proportional = math.floor((available - 2) * AERIAL_RATIO)
-
-	return math.max(MIN_AERIAL_HEIGHT, math.min(MAX_AERIAL_HEIGHT, proportional))
-end
+local AERIAL_WIDTH = 25
 
 local function find_window(filetype)
 	for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
@@ -67,14 +52,8 @@ function M.resize_aerial()
 		return
 	end
 
-	local height = aerial_height()
-
-	if not height then
-		pcall(api.nvim_win_close, aerial_win, true)
-		return
-	end
-
-	pcall(api.nvim_win_set_height, aerial_win, height)
+	vim.wo[aerial_win].winfixwidth = true
+	pcall(api.nvim_win_set_width, aerial_win, AERIAL_WIDTH)
 end
 
 function M.ensure(tree_win, source_win)
@@ -85,42 +64,54 @@ function M.ensure(tree_win, source_win)
 		return false
 	end
 
-	local height = aerial_height()
+	vim.wo[tree_win].winfixwidth = true
+
 	local aerial_win = find_window("aerial")
 
 	if aerial_win then
-		if height then
-			local tree_pos = api.nvim_win_get_position(tree_win)
-			local aerial_pos = api.nvim_win_get_position(aerial_win)
+		local source_pos = api.nvim_win_get_position(source_win)
+		local aerial_pos = api.nvim_win_get_position(aerial_win)
 
-			local correctly_placed = aerial_pos[2] == tree_pos[2] and aerial_pos[1] > tree_pos[1]
-
-			if correctly_placed then
-				require("aerial").open_in_win(aerial_win, source_win)
-				vim.wo[aerial_win].winfixheight = true
-				api.nvim_win_set_height(aerial_win, height)
-				return true
-			end
+		if aerial_pos[2] > source_pos[2] then
+			require("aerial").open_in_win(aerial_win, source_win)
+			vim.wo[aerial_win].winfixwidth = true
+			api.nvim_win_set_width(aerial_win, AERIAL_WIDTH)
+			return true
 		end
 
 		api.nvim_win_close(aerial_win, true)
 	end
 
-	if not height then
-		return true
-	end
-
 	local target_win
 
-	api.nvim_win_call(tree_win, function()
-		vim.cmd(("belowright %dsplit"):format(height))
+	api.nvim_win_call(source_win, function()
+		vim.cmd(("rightbelow %dvsplit"):format(AERIAL_WIDTH))
 		target_win = api.nvim_get_current_win()
 	end)
 
 	require("aerial").open_in_win(target_win, source_win)
-	vim.wo[target_win].winfixheight = true
+	vim.wo[target_win].winfixwidth = true
+	api.nvim_win_set_width(target_win, AERIAL_WIDTH)
 
 	return true
+end
+
+function M.toggle_aerial()
+	local tree_win = find_window("neo-tree")
+
+	if not tree_win then
+		return false
+	end
+
+	local aerial_win = find_window("aerial")
+
+	if aerial_win then
+		api.nvim_win_close(aerial_win, true)
+		return true
+	end
+
+	vim.wo[tree_win].winfixwidth = true
+	return M.ensure(tree_win)
 end
 
 -- 供启动阶段（VimEnter）同步打开目录参数，避免先闪出 Neovim 的目录 buffer。
@@ -165,7 +156,7 @@ function M.open_directory(arg)
 		pcall(api.nvim_buf_delete, directory_buf, { force = true })
 	end
 
-	M.ensure(tree_win, edit_win)
+	vim.wo[tree_win].winfixwidth = true
 	api.nvim_set_current_win(tree_win)
 
 	return true
@@ -174,30 +165,33 @@ end
 function M.open()
 	local tree_win = find_window("neo-tree")
 
+	if not tree_win then
+		vim.cmd("Neotree filesystem reveal left")
+		tree_win = find_window("neo-tree")
+	end
+
 	if tree_win then
-		M.ensure(tree_win)
+		vim.wo[tree_win].winfixwidth = true
 		api.nvim_set_current_win(tree_win)
+	end
+end
+
+
+function M.set_tree_width(width)
+	width = tonumber(width)
+
+	if not width or width % 1 ~= 0 or width < 15 then
+		error("Neo-tree width must be an integer >= 15")
+	end
+
+	local tree_win = find_window("neo-tree")
+	if not tree_win then
+		vim.notify("Neo-tree is not open", vim.log.levels.WARN)
 		return
 	end
 
-	-- 在打开 Neo-tree 前记录当前编辑窗口
-	local source_win = find_source_window(nil)
-
-	-- 清理上次关闭 Tree 后遗留的 Aerial
-	local aerial_win = find_window("aerial")
-
-	if aerial_win then
-		api.nvim_win_close(aerial_win, true)
-	end
-
-	vim.cmd("Neotree filesystem reveal left")
-
-	tree_win = find_window("neo-tree")
-
-	if tree_win and source_win and api.nvim_win_is_valid(source_win) then
-		M.ensure(tree_win, source_win)
-		api.nvim_set_current_win(tree_win)
-	end
+	api.nvim_win_set_width(tree_win, width)
+	vim.wo[tree_win].winfixwidth = true
 end
 
 return M

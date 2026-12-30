@@ -64,7 +64,27 @@ return {
 
 			window = {
 				mappings = {
-					["<cr>"] = "open",
+					["<leader>o"] = function(state)
+					local node = state.tree:get_node()
+					if not node or node.type ~= "file" then
+						return
+					end
+
+					local ext = vim.fn.fnamemodify(node.path, ":e"):lower()
+					local images = {
+						png = true, jpg = true, jpeg = true,
+						gif = true, webp = true, bmp = true,
+						tif = true, tiff = true, avif = true,
+						heic = true, svg = true,
+					}
+
+					if images[ext] then
+						vim.fn.jobstart({ "xdg-open", node.path }, {
+							detach = true,
+						})
+					end
+				end,
+				["<cr>"] = "open",
 				},
 			},
 

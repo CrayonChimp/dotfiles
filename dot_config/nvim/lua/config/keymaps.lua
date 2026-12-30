@@ -24,6 +24,29 @@ end, {
 	desc = "File explorer",
 })
 
+map("n", "<leader>a", function()
+	require("config.file_explorer").toggle_aerial()
+end, {
+	desc = "Toggle Aerial",
+})
+
+vim.api.nvim_create_user_command("NeoTreeWidth", function(opts)
+	require("config.file_explorer").set_tree_width(opts.args)
+end, {
+	nargs = 1,
+	desc = "Set Neo-tree width",
+})
+
+map("n", "<leader>nw", function()
+	vim.ui.input({ prompt = "Neo-tree width: " }, function(width)
+		if width and width ~= "" then
+			vim.cmd("NeoTreeWidth " .. width)
+		end
+	end)
+end, {
+	desc = "Set Neo-tree width",
+})
+
 map("n", "<leader>b", "<cmd>Neotree buffers reveal float<cr>", {
 	desc = "Open buffers",
 })
@@ -64,4 +87,11 @@ map("n", "<F2>", function()
 	require("config.vim_cheatsheet")()
 end, {
 	desc = "Vim operation cheatsheet",
+})
+
+-- Show Neo-tree quick reference
+map("n", "<F3>", function()
+	require("config.neo_tree_cheatsheet")()
+end, {
+	desc = "Neo-tree cheatsheet",
 })
