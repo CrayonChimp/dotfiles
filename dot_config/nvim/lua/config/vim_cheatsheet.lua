@@ -281,12 +281,9 @@ local function fzy_rank(query, value)
     return 1 / (1 + score - fzy.get_score_floor())
 end
 
-local function make_priority_sorter(data, get_fields)
+local function make_priority_sorter(get_fields)
     local sorter = conf.generic_sorter({})
     local original_scoring_function = sorter.scoring_function
-
-    local cached_query
-    local cached_field
 
     sorter.scoring_function = function(self, prompt, line, entry)
         local query = vim.trim(prompt)
@@ -295,40 +292,24 @@ local function make_priority_sorter(data, get_fields)
             return original_scoring_function(self, prompt, line, entry)
         end
 
-        if query ~= cached_query then
-            cached_query = query
-            cached_field = nil
+        local fields = get_fields(entry.value)
+        local best_score = nil
 
-            -- Select the first field that has at least one match globally.
-            for field_index = 1, 3 do
-                for _, item in ipairs(data) do
-                    local fields = get_fields(item)
-                    if fzy_rank(query, fields[field_index]) ~= nil then
-                        cached_field = field_index
-                        break
-                    end
-                end
+        for field_index, field in ipairs(fields) do
+            local rank = fzy_rank(query, field)
 
-                if cached_field then
-                    break
+            if rank ~= nil then
+                -- Each field has a separate score range:
+                -- shortcut: 0..1, description: 2..3, category: 4..5, keywords: 6..7.
+                local score = (field_index - 1) * 2 + rank
+
+                if best_score == nil or score < best_score then
+                    best_score = score
                 end
             end
         end
 
-        if not cached_field then
-            return -1
-        end
-
-        local fields = get_fields(entry.value)
-        local rank = fzy_rank(query, fields[cached_field])
-
-        if rank == nil then
-            return -1
-        end
-
-        -- Each field has a separate score range:
-        -- shortcut: 0..1, description: 2..3, keywords: 4..5.
-        return (cached_field - 1) * 2 + rank
+        return best_score or -1
     end
 
     return sorter
@@ -359,8 +340,8 @@ return function()
 					}
 				end,
 			}),
-			sorter = make_priority_sorter(items, function(item)
-				return { item.keys, item.description, item.search }
+			sorter = make_priority_sorter(function(item)
+				return { item.keys, item.description, item.mode, item.search }
 			end),
 			attach_mappings = function(prompt_bufnr)
 				actions.select_default:replace(function()
