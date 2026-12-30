@@ -145,7 +145,7 @@ function M.open_directory(arg)
 	local tree_win = find_window("neo-tree")
 
 	if not tree_win then
-		return false
+		return nil
 	end
 
 	-- 用空 buffer 替换初始的目录 buffer，避免它被绘制一帧
@@ -159,7 +159,7 @@ function M.open_directory(arg)
 	vim.wo[tree_win].winfixwidth = true
 	api.nvim_set_current_win(tree_win)
 
-	return true
+	return edit_win
 end
 
 function M.open()

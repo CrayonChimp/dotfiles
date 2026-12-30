@@ -346,10 +346,12 @@ function M.create_buffer()
 end
 
 -- 在指定窗口显示 Dashboard，并自动响应窗口尺寸变化
-function M.show_in_window(win)
+function M.show_in_window(win, opts)
 	if not vim.api.nvim_win_is_valid(win) then
 		return
 	end
+
+	opts = opts or {}
 
 	local source_buf = vim.api.nvim_win_get_buf(win)
 	local buf, max_width, content_height = M.create_buffer()
@@ -395,6 +397,7 @@ function M.show_in_window(win)
 	})
 
 	local closed = false
+	local key_namespace = nil
 
 	local function close_dashboard()
 		if closed then
@@ -402,6 +405,12 @@ function M.show_in_window(win)
 		end
 
 		closed = true
+
+		if key_namespace then
+			vim.on_key(nil, key_namespace)
+			key_namespace = nil
+		end
+
 		pcall(vim.api.nvim_del_augroup_by_id, group)
 		pcall(vim.keymap.del, "n", "q", {
 			buffer = source_buf,
@@ -459,6 +468,15 @@ function M.show_in_window(win)
 		silent = true,
 		desc = "Close startup screen",
 	})
+
+	if opts.dismiss_on_key then
+		key_namespace = vim.api.nvim_create_namespace("DashboardKeys" .. buf)
+		vim.on_key(function(_, typed)
+			if not closed and typed ~= "" then
+				vim.schedule(close_dashboard)
+			end
+		end, key_namespace)
+	end
 
 	vim.api.nvim_create_autocmd({
 		"WinResized",
