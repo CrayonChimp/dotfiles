@@ -96,6 +96,7 @@ local function build_content()
 		{ key = "[<Space>e]", description = "File explorer" },
 		{ key = "[F1]", description = "Show all keymaps" },
 		{ key = "[F2]", description = "Neovim cheat sheet" },
+		{ key = "[F3]", description = "Neo-tree cheat sheet" },
 	}
 
 	local key_width = 14

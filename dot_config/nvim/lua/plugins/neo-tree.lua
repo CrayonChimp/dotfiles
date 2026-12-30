@@ -1,3 +1,5 @@
+local sidebar_width = require("config.layout").sidebar_width
+
 local function open_image_with_system_viewer(state)
 	local node = state.tree:get_node()
 	if not node or node.type ~= "file" then
@@ -51,7 +53,7 @@ return {
 
 		window = {
 			position = "left",
-			width = 25,
+			width = sidebar_width,
 
 			mappings = {
 				["P"] = {

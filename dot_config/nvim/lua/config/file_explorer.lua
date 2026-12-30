@@ -2,7 +2,7 @@ local M = {}
 
 local api = vim.api
 
-local AERIAL_WIDTH = 25
+local SIDEBAR_WIDTH = require("config.layout").sidebar_width
 
 local function find_window(filetype)
 	for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
@@ -53,7 +53,7 @@ function M.resize_aerial()
 	end
 
 	vim.wo[aerial_win].winfixwidth = true
-	pcall(api.nvim_win_set_width, aerial_win, AERIAL_WIDTH)
+	pcall(api.nvim_win_set_width, aerial_win, SIDEBAR_WIDTH)
 end
 
 function M.ensure(tree_win, source_win)
@@ -75,7 +75,7 @@ function M.ensure(tree_win, source_win)
 		if aerial_pos[2] > source_pos[2] then
 			require("aerial").open_in_win(aerial_win, source_win)
 			vim.wo[aerial_win].winfixwidth = true
-			api.nvim_win_set_width(aerial_win, AERIAL_WIDTH)
+			api.nvim_win_set_width(aerial_win, SIDEBAR_WIDTH)
 			return true
 		end
 
@@ -85,13 +85,13 @@ function M.ensure(tree_win, source_win)
 	local target_win
 
 	api.nvim_win_call(source_win, function()
-		vim.cmd(("rightbelow %dvsplit"):format(AERIAL_WIDTH))
+		vim.cmd(("rightbelow %dvsplit"):format(SIDEBAR_WIDTH))
 		target_win = api.nvim_get_current_win()
 	end)
 
 	require("aerial").open_in_win(target_win, source_win)
 	vim.wo[target_win].winfixwidth = true
-	api.nvim_win_set_width(target_win, AERIAL_WIDTH)
+	api.nvim_win_set_width(target_win, SIDEBAR_WIDTH)
 
 	return true
 end
@@ -181,17 +181,19 @@ function M.set_tree_width(width)
 	width = tonumber(width)
 
 	if not width or width % 1 ~= 0 or width < 15 then
-		error("Neo-tree width must be an integer >= 15")
+		vim.notify("Neo-tree width must be an integer >= 15", vim.log.levels.WARN)
+		return false
 	end
 
 	local tree_win = find_window("neo-tree")
 	if not tree_win then
 		vim.notify("Neo-tree is not open", vim.log.levels.WARN)
-		return
+		return false
 	end
 
-	api.nvim_win_set_width(tree_win, width)
+	api.nvim_win_set_width(tree_win, math.floor(width))
 	vim.wo[tree_win].winfixwidth = true
+	return true
 end
 
 return M

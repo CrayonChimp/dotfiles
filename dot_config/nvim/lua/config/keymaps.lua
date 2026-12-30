@@ -40,7 +40,7 @@ end, {
 map("n", "<leader>nw", function()
 	vim.ui.input({ prompt = "Neo-tree width: " }, function(width)
 		if width and width ~= "" then
-			vim.cmd("NeoTreeWidth " .. width)
+			require("config.file_explorer").set_tree_width(width)
 		end
 	end)
 end, {

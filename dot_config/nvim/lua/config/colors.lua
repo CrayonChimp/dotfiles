@@ -93,11 +93,26 @@ local function make_palette(theme)
     end
 
     local config = read_json(vim.fn.expand("~/.config/kitty/themes/themes.json"))
-    if not config or not config.themes or not config.themes[theme] then
-        error("无法读取 Kitty 主题数据：" .. tostring(theme))
+    local theme_data = config and config.themes and config.themes[theme]
+    local c = theme_data and theme_data.kitty
+
+    if type(c) ~= "table" then
+        return nil, "无法读取 Kitty 主题数据：" .. tostring(theme)
     end
 
-    local c = config.themes[theme].kitty
+    for _, key in ipairs({ "background", "foreground", "selection_background" }) do
+        if type(c[key]) ~= "string" then
+            return nil, "Kitty 主题缺少颜色字段：" .. tostring(theme) .. "." .. key
+        end
+    end
+
+    for i = 0, 8 do
+        local key = "color" .. i
+        if type(c[key]) ~= "string" then
+            return nil, "Kitty 主题缺少颜色字段：" .. tostring(theme) .. "." .. key
+        end
+    end
+
     local bg = c.background
     local fg = c.foreground
     local selection = c.selection_background
@@ -480,7 +495,16 @@ end
 
 function M.reload()
     local theme = current_theme()
-    local palette = make_palette(theme)
+    local palette, err = make_palette(theme)
+
+    if not palette then
+        vim.notify(
+            (err or ("无法读取 Kitty 主题数据：" .. tostring(theme))) .. "，已回退到 Warm-Light",
+            vim.log.levels.WARN
+        )
+        theme = "Warm-Light"
+        palette = make_palette(theme)
+    end
 
     active_palette = palette
 

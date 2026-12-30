@@ -1,3 +1,5 @@
+local sidebar_width = require("config.layout").sidebar_width
+
 return {
 	"stevearc/aerial.nvim",
 	lazy = false,
@@ -12,10 +14,10 @@ return {
 		filter_kind = false,
 
 		layout = {
-			width = 25,
+			width = sidebar_width,
 			-- 默认 max_width 是 { 40, 0.2 }，窄终端下会把宽度压到 20%，
 			-- 连带把左侧的 neo-tree 一起缩窄；固定上限保证两栏宽度一致。
-			max_width = 25,
+			max_width = sidebar_width,
 			resize_to_content = false,
 		},
 	},

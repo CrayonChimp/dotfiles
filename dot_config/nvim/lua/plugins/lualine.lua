@@ -28,11 +28,20 @@ return {
 							v = palette.mode_visual,
 							V = palette.mode_visual,
 							["\22"] = palette.mode_visual,
-							r = palette.mode_replace,
+							R = palette.mode_replace,
+							Rc = palette.mode_replace,
+							Rx = palette.mode_replace,
+							Rv = palette.mode_replace,
+							Rvc = palette.mode_replace,
+							Rvx = palette.mode_replace,
+							r = palette.mode_command,
+							rm = palette.mode_command,
+							["r?"] = palette.mode_command,
 							c = palette.mode_command,
 							s = palette.mode_visual,
 							S = palette.mode_visual,
 							t = palette.info,
+							["!"] = palette.info,
 						}
 						local mode = vim.fn.mode()
 

@@ -65,6 +65,11 @@ return {
 						require("telescope.actions").close(prompt_bufnr)
 						require("config.vim_cheatsheet")()
 					end,
+
+					["<F3>"] = function(prompt_bufnr)
+						require("telescope.actions").close(prompt_bufnr)
+						require("config.neo_tree_cheatsheet")()
+					end,
 				},
 			},
 		},
