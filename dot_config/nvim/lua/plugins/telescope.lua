@@ -34,11 +34,6 @@ return {
 			"<cmd>Telescope resume<cr>",
 			desc = "Resume last search",
 		},
-		{
-			"<leader>o",
-			"<cmd>Telescope lsp_document_symbols<cr>",
-			desc = "Document symbols",
-		},
 	},
 
 	opts = {
