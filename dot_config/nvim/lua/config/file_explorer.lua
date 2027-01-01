@@ -198,8 +198,15 @@ function M.setup_editor_placeholder_guard()
 	api.nvim_create_autocmd("WinClosed", {
 		group = group,
 		callback = function()
+			local tabpage = api.nvim_get_current_tabpage()
+
 			vim.schedule(function()
-				M.ensure_editor_placeholder()
+				if api.nvim_tabpage_is_valid(tabpage) then
+					local win = api.nvim_tabpage_get_win(tabpage)
+					if api.nvim_win_is_valid(win) then
+						api.nvim_win_call(win, M.ensure_editor_placeholder)
+					end
+				end
 			end)
 		end,
 	})

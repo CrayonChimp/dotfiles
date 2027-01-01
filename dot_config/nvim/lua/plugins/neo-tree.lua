@@ -30,6 +30,7 @@ local function open_non_text_with_system_app(state)
 		["application/javascript"] = true,
 		["application/x-shellscript"] = true,
 		["application/x-empty"] = true,
+		["inode/x-empty"] = true,
 	}
 
 	if not mime:match("^text/") and not text_mimes[mime] then
