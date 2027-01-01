@@ -7,9 +7,10 @@ local SIDEBAR_WIDTH = require("config.layout").sidebar_width
 local function find_window(filetype)
 	for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
 		if api.nvim_win_is_valid(win) then
+			local config = api.nvim_win_get_config(win)
 			local buf = api.nvim_win_get_buf(win)
 
-			if vim.bo[buf].filetype == filetype then
+			if config.relative == "" and vim.bo[buf].filetype == filetype then
 				return win
 			end
 		end
@@ -139,6 +140,7 @@ function M.ensure_editor_placeholder()
 	pcall(api.nvim_win_set_width, tree_win, SIDEBAR_WIDTH)
 
 	if aerial_win then
+		require("aerial").open_in_win(aerial_win, editor_win)
 		vim.wo[aerial_win].winfixwidth = true
 		pcall(api.nvim_win_set_width, aerial_win, SIDEBAR_WIDTH)
 	end
