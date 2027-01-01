@@ -372,6 +372,7 @@ function M.show_in_window(win)
 	end
 
 	local source_buf = vim.api.nvim_win_get_buf(win)
+	local tabpage = vim.api.nvim_win_get_tabpage(win)
 	local buf, max_width, content_height = M.create_buffer()
 
 	local function get_config()
@@ -440,6 +441,10 @@ function M.show_in_window(win)
 			or not vim.api.nvim_win_is_valid(float_win)
 			or not vim.api.nvim_buf_is_valid(buf)
 		then
+			return
+		end
+
+		if vim.api.nvim_get_current_tabpage() ~= tabpage then
 			return
 		end
 
