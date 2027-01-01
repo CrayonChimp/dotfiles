@@ -94,6 +94,7 @@ local function build_content()
 
 	local menu_items = {
 		{ key = "[<Space>e]", description = "File explorer" },
+		{ key = "[<Space>a]", description = "Toggle Aerial" },
 		{ key = "[F1]", description = "Show all keymaps" },
 		{ key = "[F2]", description = "Neovim cheat sheet" },
 		{ key = "[F3]", description = "Neo-tree cheat sheet" },

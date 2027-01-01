@@ -60,11 +60,13 @@ function M.ensure(tree_win, source_win)
 	tree_win = tree_win or find_window("neo-tree")
 	source_win = source_win or find_source_window(tree_win)
 
-	if not tree_win or not source_win then
+	if not source_win then
 		return false
 	end
 
-	vim.wo[tree_win].winfixwidth = true
+	if tree_win then
+		vim.wo[tree_win].winfixwidth = true
+	end
 
 	local aerial_win = find_window("aerial")
 
@@ -97,12 +99,6 @@ function M.ensure(tree_win, source_win)
 end
 
 function M.toggle_aerial()
-	local tree_win = find_window("neo-tree")
-
-	if not tree_win then
-		return false
-	end
-
 	local aerial_win = find_window("aerial")
 
 	if aerial_win then
@@ -110,8 +106,7 @@ function M.toggle_aerial()
 		return true
 	end
 
-	vim.wo[tree_win].winfixwidth = true
-	return M.ensure(tree_win)
+	return M.ensure()
 end
 
 -- 供启动阶段（VimEnter）同步打开目录参数，避免先闪出 Neovim 的目录 buffer。

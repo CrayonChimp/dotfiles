@@ -16,6 +16,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 			local edit_win = require("config.file_explorer").open_directory(arg)
 
 			if edit_win then
+				require("config.file_explorer").ensure(nil, edit_win)
 				require("config.welcome").show_in_window(edit_win)
 			end
 			return
