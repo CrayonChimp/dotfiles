@@ -331,7 +331,7 @@ function M.refresh()
 	end
 end
 
-function M.create_buffer()
+function M.create_buffer(target_width, target_height)
 	local buf = vim.api.nvim_create_buf(false, true)
 
 	vim.bo[buf].buftype = "nofile"
@@ -341,9 +341,28 @@ function M.create_buffer()
 
 	vim.b[buf].welcome_page = true
 
-	local max_width, content_height = render(buf)
+	local max_width, content_height = render(buf, target_width, target_height)
 
 	return buf, max_width, content_height
+end
+
+-- 在普通编辑窗口中重新计算 Dashboard 的居中布局。
+function M.refresh_window(win)
+	if not vim.api.nvim_win_is_valid(win) then
+		return
+	end
+
+	local buf = vim.api.nvim_win_get_buf(win)
+
+	if not vim.b[buf].welcome_page then
+		return
+	end
+
+	render(
+		buf,
+		vim.api.nvim_win_get_width(win),
+		vim.api.nvim_win_get_height(win)
+	)
 end
 
 -- 在指定窗口显示 Dashboard，并自动响应窗口尺寸变化

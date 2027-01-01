@@ -1,3 +1,13 @@
+local function open_file_in_editor_layout(args)
+	if args.open_cmd ~= "edit" or type(args.path) ~= "string" then
+		return
+	end
+
+	if require("config.file_explorer").open_file_in_editor(args.path) then
+		return { handled = true }
+	end
+end
+
 local sidebar_width = require("config.layout").sidebar_width
 
 local function open_non_text_with_system_app(state)
@@ -100,6 +110,10 @@ return {
 
 		event_handlers = {
 			{
+				event = "file_open_requested",
+				handler = open_file_in_editor_layout,
+			},
+			{
 				event = "neo_tree_window_after_open",
 				handler = function(args)
 					if args.position ~= "float" then
@@ -178,6 +192,8 @@ return {
 	end,
 
 	init = function()
+		require("config.file_explorer").setup_editor_placeholder_guard()
+
 		vim.api.nvim_create_autocmd("CursorMoved", {
 			pattern = "neo-tree*",
 			callback = function()
