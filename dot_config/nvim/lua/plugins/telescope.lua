@@ -39,6 +39,11 @@ return {
 			"<cmd>Telescope aerial<cr>",
 			desc = "Aerial Symbols",
 		},
+		{
+			"<leader>fs",
+			"<cmd>Telescope current_buffer_fuzzy_find<cr>",
+			desc = "Search Current Buffer",
+		},
 	},
 
 	opts = {
