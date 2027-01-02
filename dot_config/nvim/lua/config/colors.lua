@@ -124,6 +124,7 @@ local function make_palette(theme)
         bg_search = c.color3,
 
         fg = fg,
+        comment = "#7F8FA8",
         fg_muted = c.color8,
         fg_line = c.color8,
         fg_identifier = c.color6,
@@ -240,7 +241,7 @@ local function apply_highlights(palette)
     	DiffDelete = { fg = palette.red, bg = palette.diff_delete_bg },
 
     	-- Syntax
-    	Comment = { fg = palette.fg_muted, italic = true },
+    	Comment = { fg = palette.comment or palette.fg_muted, italic = true },
     	Constant = { fg = palette.accent },
     	String = { fg = palette.green },
     	Character = { fg = palette.green },
